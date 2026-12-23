@@ -170,6 +170,17 @@ function formatYen(value) {
         ? `¥${Math.round(Number(value)).toLocaleString()}` : '不明';
 }
 
+function formatShipping(fee) {
+    if (fee === undefined || fee === null) return '送料不明';
+    return Number(fee) === 0 ? '送料無料' : `＋送料${formatYen(fee)}`;
+}
+
+// 0 means no comparable sale; older snapshots have no per-item median at all.
+function formatMarketMedian(item) {
+    const median = item.marketMedian ?? currentMedianPrice;
+    return Number(median) > 0 ? formatYen(median) : '不明';
+}
+
 function createFact(label, value) {
     const wrapper = document.createElement('div');
     const term = document.createElement('dt');
@@ -238,9 +249,13 @@ function createResultCard(item) {
     const price = document.createElement('span');
     price.className = 'target-result-price';
     price.textContent = formatYen(item.price);
-    priceRow.appendChild(price);
+    const shipping = document.createElement('span');
+    shipping.className = 'target-result-shipping';
+    shipping.textContent = formatShipping(item.shippingFee);
+    priceRow.append(price, shipping);
     const comparison = item.marketComparison || {};
-    if (comparison.differenceRate !== null && comparison.differenceRate !== undefined) {
+    const undecided = item.buyDecision?.status === 'undecided';
+    if (!undecided && comparison.differenceRate !== null && comparison.differenceRate !== undefined) {
         const rate = Number(comparison.differenceRate);
         const chip = document.createElement('span');
         chip.className = `target-result-diff is-${comparison.position || 'near'}`;
@@ -253,7 +268,7 @@ function createResultCard(item) {
     facts.append(
         createFact('入札', item.bidding !== undefined && item.bidding !== null ? `${item.bidding}件` : '不明'),
         createFact('残り時間', item.remainingTime || '不明'),
-        createFact('相場中央値', formatYen(item.marketMedian ?? currentMedianPrice)),
+        createFact('比較する相場', formatMarketMedian(item)),
     );
 
     body.append(tags, name, priceRow, facts);
@@ -262,6 +277,12 @@ function createResultCard(item) {
         reason.className = 'target-result-reason';
         reason.textContent = item.buyDecision.reason;
         body.appendChild(reason);
+    }
+    if (item.marketEvidence?.count) {
+        const evidence = document.createElement('p');
+        evidence.className = 'target-result-reason target-result-evidence';
+        evidence.textContent = `相場の根拠：${item.marketEvidence.label}の落札${item.marketEvidence.count}件`;
+        body.appendChild(evidence);
     }
 
     const actions = document.createElement('div');
@@ -306,9 +327,11 @@ function createDecisionBadge(decision) {
     const color = status === 'strong_buy' ? 'bg-success'
         : status === 'buy' ? 'bg-primary'
             : status === 'consider' ? 'bg-warning text-dark'
-                : status === 'caution' ? 'bg-danger' : 'bg-secondary';
+                : status === 'undecided' ? 'text-bg-light border'
+                    : status === 'caution' ? 'bg-danger' : 'bg-secondary';
     badge.className = `badge ${color}`;
-    badge.textContent = decision ? `${decision.label} (${decision.score})` : '判定材料不足';
+    badge.textContent = !decision ? '判定材料不足'
+        : status === 'undecided' ? decision.label : `${decision.label} (${decision.score})`;
     return badge;
 }
 
@@ -360,7 +383,7 @@ async function addWatchItem(item) {
     const payload = {
         ...item,
         currentPrice: item.price,
-        marketMedian: currentMedianPrice,
+        marketMedian: Math.round(item.marketMedian ?? currentMedianPrice),
         searchKeyword: document.getElementById('search').value.trim(),
     };
     try {

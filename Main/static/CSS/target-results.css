@@ -229,3 +229,8 @@ a.target-result-name:hover {
 .watch-card .target-result-actions .btn {
     flex: 1 1 auto;
 }
+.target-result-shipping {
+    font-size: .75rem;
+    color: #6b5f54;
+    white-space: nowrap;
+}

@@ -134,6 +134,9 @@ def _recommendation(
             "remainingTime": str(item.get("remainingTime") or ""),
             "remainingSeconds": remaining,
             "searchKeyword": pair.keyword,
+            "shippingFee": _int(item.get("shippingFee")),
+            "isFixedPrice": item.get("isFixedPrice") is True,
+            "marketEvidence": item.get("marketEvidence"),
         },
     )
 

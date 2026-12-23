@@ -124,7 +124,7 @@
                 </div>
                 {% if saved_result_items %}
                 <div class="table-responsive"><table class="table table-hover profile-table mb-0"><thead><tr><th>商品名</th><th>現在価格</th><th>商品状態</th><th>買い時判定</th><th>入札</th><th>残り時間</th><th>URL</th></tr></thead><tbody>
-                {% for item in saved_result_items %}<tr><td class="product-name">{{ item.name }}</td><td>{{ item.price|floatformat:0 }}円</td><td>{{ item.conditionLabel }}</td><td>{{ item.buyDecision.label }}（{{ item.buyDecision.score }}）<div class="small text-muted">{{ item.buyDecision.reason }}</div></td><td>{{ item.bidding }}</td><td>{{ item.remainingTime }}</td><td><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">商品</a></td></tr>{% endfor %}
+                {% for item in saved_result_items %}<tr><td class="product-name">{{ item.name }}</td><td>{{ item.price|floatformat:0 }}円</td><td>{{ item.conditionLabel }}</td><td>{{ item.buyDecision.label }}{% if item.buyDecision.status != "undecided" %}（{{ item.buyDecision.score }}）{% endif %}<div class="small text-muted">{{ item.buyDecision.reason }}</div></td><td>{{ item.bidding }}</td><td>{{ item.remainingTime }}</td><td><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">商品</a></td></tr>{% endfor %}
                 </tbody></table></div>
                 {% else %}<p class="text-muted mb-0">この保存条件はまだ実行されていません。</p>{% endif %}
                 {% else %}<p class="text-muted mb-0">保存条件はまだありません。</p>{% endif %}

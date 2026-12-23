@@ -143,3 +143,54 @@ def test_target_search_carries_listing_image_into_the_saved_snapshot():
     [recommended] = result.payload["recommend_items"]
     assert recommended["imageUrl"] == "https://auctions.c.yimg.jp/images/a/item-1.jpg"
     assert repository.snapshot[1]["recommend_items"][0]["imageUrl"] == recommended["imageUrl"]
+
+
+def test_target_search_judges_each_listing_against_comparable_sales():
+    def item(name, price, time, category, *, fee=0, fixed=False):
+        return MarketListingObservation(
+            **{
+                **_item(name, price, time).__dict__,
+                "url": f"https://example.invalid/{name}",
+                "category_id": category,
+                "item_condition": "USED20",
+                "shipping_fee": fee,
+                "is_fixed_price": fixed,
+            }
+        )
+
+    class MixedProvider(Provider):
+        def search_closed(self, keyword):
+            return [item("本体", 50000, "終了", "console")] * 5 + [
+                item("ソフト", 2000, "終了", "game")
+            ] * 20
+
+        def search_current(self, keyword):
+            return [
+                item("安い本体", 34000, "30分", "console", fee=1000),
+                item("普通のソフト", 1900, "30分", "game"),
+                item("一円本体", 1, "3日", "console"),
+                item("別商品", 100, "30分", "other"),
+            ]
+
+    watched = []
+    result = execute_target_search(
+        criteria=SearchCriteria(keyword="PS5", search_type=SearchRun.TARGET),
+        owner=RequestOwner(user=None, session_key="owner-1"),
+        provider=MixedProvider(),
+        repository=Repository(),
+        refresh_watch=lambda item, owner: watched.append(item),
+    )
+
+    items = {item["name"]: item for item in result.payload["recommend_items"]}
+    assert result.payload["medianPrice"] == 2000  # The overall median keeps its meaning.
+    cheap = items["安い本体"]
+    assert (cheap["price"], cheap["totalPrice"], cheap["marketMedian"]) == (34000, 35000, 50000)
+    assert cheap["marketComparison"]["differenceRate"] == -30.0
+    assert cheap["marketEvidence"]["count"] == 5
+    assert {name: item["buyDecision"]["status"] for name, item in items.items()} == {
+        "安い本体": "strong_buy",
+        "普通のソフト": "consider",
+        "一円本体": "undecided",
+        "別商品": "insufficient",
+    }
+    assert len(watched) == 4

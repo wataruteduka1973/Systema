@@ -113,6 +113,7 @@ FEATURE_TESTS = {
     "target-analysis": (
         "tests/unit/test_market_search_usecase.py",
         "tests/unit/test_buying_opportunity.py",
+        "tests/unit/test_comparable_market.py",
         "tests/unit/test_market_statistics.py",
         "tests/unit/test_watchlist_analysis.py",
         "tests/integration/test_api.py",
@@ -120,6 +121,7 @@ FEATURE_TESTS = {
         "tests/e2e/test_target_result_cards_browser.py",
         "tests/e2e/test_watchlist_cards_browser.py",
         "tests/integration/test_watchlist_images.py",
+        "tests/integration/test_watchlist_decision.py",
     ),
     "inventory": (
         "tests/unit/test_profitability.py",

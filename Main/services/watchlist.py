@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from django.db import transaction
 from django.utils import timezone
 
+from Main.domain.auction_time import parse_duration_seconds
 from Main.domain.buying_opportunity import evaluate_buying_opportunity
 from Main.domain.listing_image import safe_image_url
 from Main.models.watchitem import WatchItem, WatchPriceSnapshot
@@ -57,8 +58,7 @@ def save_watch_item(payload: Mapping[str, Any], owner: RequestOwner) -> tuple[Wa
     median_price = _non_negative_int(payload.get("marketMedian"))
     bidding = _non_negative_int(payload.get("bidding"))
     condition = str(payload.get("condition") or "unknown")[:20]
-    remaining_seconds = payload.get("remainingSeconds")
-    decision = evaluate_buying_opportunity(price, median_price, condition, remaining_seconds)
+    decision = _buy_decision(payload, price, median_price, condition)
 
     image_url = safe_image_url(payload.get("imageUrl"))
     defaults = {
@@ -110,6 +110,25 @@ def save_watch_item(payload: Mapping[str, Any], owner: RequestOwner) -> tuple[Wa
     return item, created
 
 
+def _buy_decision(
+    payload: Mapping[str, Any], price: int, median_price: int, condition: str
+) -> dict[str, Any]:
+    """Judge a listing the same way for searches and for watch registrations from any page."""
+    remaining_seconds = payload.get("remainingSeconds")
+    if remaining_seconds is None:
+        # Market search sends only the display text.
+        remaining_seconds = parse_duration_seconds(payload.get("remainingTime"))
+    evidence = payload.get("marketEvidence")
+    return evaluate_buying_opportunity(
+        price + (_optional_non_negative_int(payload.get("shippingFee")) or 0) if price else 0,
+        median_price,
+        condition,
+        remaining_seconds,
+        is_fixed_price=payload.get("isFixedPrice"),
+        sales_count=evidence.get("count") if isinstance(evidence, Mapping) else None,
+    )
+
+
 def serialize_watch_item(item: WatchItem) -> dict[str, Any]:
     price_change = item.current_price - item.added_price
     snapshots = list(item.price_snapshots.all())
@@ -159,11 +178,8 @@ def refresh_watched_item(payload: Mapping[str, Any], owner: RequestOwner) -> boo
 
     price = _non_negative_int(payload.get("price", payload.get("currentPrice")))
     median_price = _non_negative_int(payload.get("marketMedian"))
-    decision = evaluate_buying_opportunity(
-        price,
-        median_price,
-        str(payload.get("condition") or item.condition),
-        payload.get("remainingSeconds"),
+    decision = _buy_decision(
+        payload, price, median_price, str(payload.get("condition") or item.condition)
     )
     previous_price = item.current_price
     price_changed = previous_price != price

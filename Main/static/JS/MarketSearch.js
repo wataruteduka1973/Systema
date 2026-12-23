@@ -27,6 +27,8 @@
             conditionLabel: String(item.conditionLabel || '未分類'),
             url: normalizeUrl(item.url ?? item.URL ?? item.link),
             imageUrl: String(item.imageUrl || ''),
+            shippingFee: item.shippingFee ?? null,
+            isFixedPrice: item.isFixedPrice ?? null,
             // Current listings are judged against the saved closed market; closed rows against their own median.
             comparison: (current ? item.closedMarketComparison : item.marketComparison) || null,
         };
@@ -136,6 +138,7 @@
                 name: item.name, url: item.url, currentPrice: item.price, bidding: item.bidding,
                 remainingTime: item.time, condition: item.condition, conditionLabel: item.conditionLabel,
                 marketMedian: state.closedMarket?.median || 0, searchKeyword: state.keyword, imageUrl: item.imageUrl,
+                shippingFee: item.shippingFee, isFixedPrice: item.isFixedPrice,
             }),
         });
         item.watchId = result.item.id;

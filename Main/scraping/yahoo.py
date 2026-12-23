@@ -420,4 +420,28 @@ class YahooAuctionParser:
             "url": normalized_url,
             "auctionId": auction_id,
             "imageUrl": image_url,
+            **cls._market_facts(item),
+        }
+
+    @staticmethod
+    def _market_facts(item: dict[str, Any]) -> dict[str, Any]:
+        """Category, condition, shipping and sale type; unknown values stay "" or None."""
+        category = item.get("category")
+        if not isinstance(category, dict):
+            category = {}
+        shipping_fee = None
+        for key in ("currentPriceShippingFee", "buyNowPriceShippingFee"):
+            value = item.get(key)
+            if isinstance(value, int) and not isinstance(value, bool) and value >= 0:
+                shipping_fee = value
+                break
+        if shipping_fee is None and item.get("isFreeShipping") is True:
+            shipping_fee = 0
+        is_fixed_price = item.get("isFixedPrice")
+        return {
+            "categoryId": str(category.get("id") or ""),
+            "categoryName": str(category.get("name") or ""),
+            "itemCondition": str(item.get("itemCondition") or ""),
+            "shippingFee": shipping_fee,
+            "isFixedPrice": is_fixed_price if isinstance(is_fixed_price, bool) else None,
         }

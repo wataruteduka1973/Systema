@@ -11,7 +11,8 @@ Phase 6 turns persisted market observations into owner-scoped, configurable in-a
 - Seller rules are `bid_stalled`, `ending_without_bids`, `loss_risk`, `target_profit`, and `market_decline`.
 - Watch rules run after a persisted observation. Saved-search rules run only after a successful current-listing snapshot. Seller rules run only after a successful public-page observation has been stored.
 - A failed or incomplete search never means that a listing disappeared, became new, or changed price. The first successful saved-search run establishes the baseline and does not emit `new_listing`.
-- `within_budget` uses the owner's reusable cost settings and the saved run's market median as sale-price evidence. Missing assumptions produce no budget alert.
+- `within_budget` uses the owner's reusable cost settings and the item's comparable median as sale-price evidence. Missing assumptions produce no budget alert.
+- For saved searches, `median_discount` and `within_budget` use the item's comparable median (older snapshots: the run's overall median), and `median_discount` includes known shipping. Both skip items whose buy decision is `undecided`, i.e. auctions whose price is still forming (`target-analysis.md`). `price_below` still compares the listed price.
 - Cooldown and `(user, dedupe_key)` uniqueness prevent repeated notifications. Disabling a rule stops evaluation without deleting its history.
 - Candidate notifications contain market evidence, cost assumptions when applicable, the observation time, and up to 20 candidates. The notification UI can add a candidate to the owner's watchlist.
 

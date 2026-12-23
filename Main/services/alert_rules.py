@@ -11,6 +11,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from Main.domain.buying_opportunity import UNDECIDED
 from Main.domain.listing_image import safe_image_url
 from Main.domain.purchase_budget import calculate_budget
 from Main.models.alertrule import AlertRule
@@ -221,10 +222,20 @@ def _buyer_match(
     raw_decision = item.get("buyDecision")
     decision: Mapping[str, Any] = raw_decision if isinstance(raw_decision, dict) else {}
     score = Decimal(str(decision.get("score") or item.get("buyScore") or 0))
+    undecided = (decision.get("status") or item.get("buyStatus")) == UNDECIDED
+    # Snapshots from target analysis carry their own comparable median and shipping-included total.
+    if item.get("marketMedian") is not None:
+        median = Decimal(str(item["marketMedian"]))
+    total = Decimal(str(item.get("totalPrice") or price))
     if rule_type == "price_below":
         return price > 0 and price <= threshold
     if rule_type == "median_discount":
-        return median > 0 and price > 0 and ((median - price) / median) * 100 >= threshold
+        return (
+            not undecided
+            and median > 0
+            and total > 0
+            and ((median - total) / median) * 100 >= threshold
+        )
     if rule_type == "ending_soon":
         return (
             isinstance(remaining, (int, float)) and 0 <= Decimal(str(remaining)) / 60 <= threshold
@@ -247,6 +258,7 @@ def evaluate_watch_alert_rules(item: WatchItem, *, remaining_seconds: int | None
         "bidding": item.bidding,
         "remainingSeconds": remaining_seconds,
         "buyScore": item.buy_score,
+        "buyStatus": item.buy_status,
     }
     for rule_id in AlertRule.objects.filter(
         user=item.user, watch_item=item, is_enabled=True
@@ -277,6 +289,12 @@ def evaluate_watch_alert_rules(item: WatchItem, *, remaining_seconds: int | None
     return created_count
 
 
+def _item_median(item: Mapping[str, Any], snapshot: Mapping[str, Any]) -> Any:
+    """The item's comparable median; snapshots saved before it existed only have the overall one."""
+    median = item.get("marketMedian")
+    return snapshot.get("medianPrice") if median is None else median
+
+
 def _candidate_payload(item: Mapping[str, Any], run: SearchRun) -> dict[str, Any]:
     comparison = item.get("marketComparison")
     if not isinstance(comparison, Mapping):
@@ -287,7 +305,13 @@ def _candidate_payload(item: Mapping[str, Any], run: SearchRun) -> dict[str, Any
         "currentPrice": item.get("price") or item.get("currentPrice"),
         "bidding": item.get("bidding"),
         "remainingSeconds": item.get("remainingSeconds"),
-        "marketMedian": run.result_snapshot.get("medianPrice"),
+        "marketMedian": _item_median(item, run.result_snapshot),
+        "marketEvidence": item.get("marketEvidence"),
+        "remainingTime": item.get("remainingTime"),
+        "shippingFee": item.get("shippingFee"),
+        "isFixedPrice": item.get("isFixedPrice"),
+        "condition": item.get("condition"),
+        "conditionLabel": item.get("conditionLabel"),
         "differenceRate": comparison.get("differenceRate"),
         "imageUrl": safe_image_url(item.get("imageUrl")),
         "buyDecision": item.get("buyDecision") or {},
@@ -346,13 +370,17 @@ def evaluate_saved_search_alert_rules(run: SearchRun) -> int:
                     )
                 elif rule.rule_type == "within_budget":
                     price = raw.get("price") or raw.get("currentPrice")
+                    sale_price = int(_item_median(raw, snapshot) or 0)
+                    decision = raw.get("buyDecision")
                     budget_inputs = {
-                        "salePrice": int(median) if median > 0 else None,
+                        "salePrice": sale_price if sale_price > 0 else None,
                         **assumptions,
                     }
                     if isinstance(price, (int, float)):
                         result = calculate_budget(budget_inputs, int(price))
-                        matched = result["status"] == "within_budget"
+                        matched = result["status"] == "within_budget" and not (
+                            isinstance(decision, Mapping) and decision.get("status") == UNDECIDED
+                        )
                         evidence = {"costAssumptions": assumptions, "budget": result}
                 else:
                     matched = _buyer_match(rule.rule_type, rule.threshold_value, raw, median)
