@@ -69,7 +69,9 @@ long `run_alerts` is running, page refreshes wait for it. They run only while th
 - `Main/services/seller_listings.py` (`apply_seller_observation`)
 - `Main/scraping/seller_listing.py`, `Main/services/notifications.py`
 - `Main/models/watchitem.py`, `Main/models/sellerlisting.py`, `Main/migrations/0028_listing_auto_refresh.py`
-- `Main/static/JS/Deep_Analysis_now.js`
+- `Main/static/JS/Deep_Analysis_now.js`（検索）
+- `Main/static/JS/TargetResults.js`（結果カード）
+- `Main/static/JS/TargetWatchlist.js`（ウォッチリスト）
 - `tests/unit/test_listing_refresh_schedule.py`, `tests/integration/test_listing_refresh.py`
 
 ## Verification

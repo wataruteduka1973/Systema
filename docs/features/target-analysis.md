@@ -121,7 +121,9 @@ Watch items registered before image support show "画像なし" until a search r
 ## Related Files
 
 - `Main/templates/Deep_Analysis_now.html`
-- `Main/static/JS/Deep_Analysis_now.js`
+- `Main/static/JS/Deep_Analysis_now.js`（検索）
+- `Main/static/JS/TargetResults.js`（結果カード）
+- `Main/static/JS/TargetWatchlist.js`（ウォッチリスト）
 - `Main/static/JS/MarketComparison.js` (side-by-side comparison; used only on this page)
 - `Main/static/CSS/target-results.css`
 - `Main/views/utils.py` (`complex_market_data_logic`)
