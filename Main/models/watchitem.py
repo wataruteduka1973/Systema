@@ -29,6 +29,20 @@ class WatchItem(models.Model):
     buy_label = models.CharField(max_length=50, default="判定材料不足")
     buy_score = models.PositiveSmallIntegerField(default=0)
     buy_reason = models.TextField(blank=True)
+    # Inputs of the buy decision, kept so a page refresh can judge the item like the search did.
+    shipping_fee = models.PositiveBigIntegerField(blank=True, null=True)
+    is_fixed_price = models.BooleanField(blank=True, null=True)
+    market_sales_count = models.PositiveIntegerField(blank=True, null=True)
+    ends_at = models.DateTimeField(blank=True, null=True)
+    # Result seen on the ended page; current_price is then the final price.
+    outcome = models.CharField(
+        max_length=10,
+        choices=(("sold", "落札"), ("unsold", "入札なし")),
+        blank=True,
+        default="",
+    )
+    refresh_attempted_at = models.DateTimeField(blank=True, null=True)
+    refresh_failures = models.PositiveSmallIntegerField(default=0)
     note = models.TextField(blank=True)
     priority = models.PositiveSmallIntegerField(default=0, db_index=True)
     category = models.CharField(max_length=100, blank=True, db_index=True)

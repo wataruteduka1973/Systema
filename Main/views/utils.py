@@ -22,6 +22,7 @@ from Main.models.searchwordlog import searchwordlog
 from Main.scraping.yahoo import YahooAuctionParser
 from Main.services.exceptions import ExternalServiceError
 from Main.services.external_search import normalize_search_keyword
+from Main.services.market_forecast import forecast_market
 from Main.services.market_search import (
     TargetSearchFailure,
     execute_target_search,
@@ -45,7 +46,6 @@ from Main.services.search_persistence import (
 from Main.services.time_series_analysis import (
     analyze_snapshot_history,
     analyze_stored_market,
-    predict_market_prices,
 )
 from Main.services.watchlist import refresh_watched_item
 
@@ -135,6 +135,16 @@ def scrape_data(searchname):
         normalize=_normalize_yahoo_item,
     )
     return closed_items(provider, searchname)
+
+
+def scrape_closed_history(searchname):
+    """相場分析用に、落札データを公開期間全体から間引いて取得する。"""
+    provider = YahooMarketplaceProvider(
+        fetch=_request_with_retry,
+        extract=_extract_listing_items,
+        normalize=_normalize_yahoo_item,
+    )
+    return [item.as_closed_item() for item in provider.search_closed_history(searchname)]
 
 
 def scrape_current_listings(searchname):
@@ -482,7 +492,7 @@ def complex_market_data_logic(request, criteria=None):
 
 def prediction_market_logic(request, criteria=None):
     """
-    過去90日間の価格推移取得し、分析、クラスタリングを行う
+    落札データを取得し、現在の相場・推移・30日後の予想を条件別に返す。
     """
     if request.method != "GET" and criteria is None:
         return JsonResponse({"error": "Invalid request method"}, status=400)
@@ -497,8 +507,9 @@ def prediction_market_logic(request, criteria=None):
     run = None
 
     try:
-        # 過去180日間の落札データを取得
-        closed_data = criteria.apply(scrape_data(searchname), search_type=SearchRun.CLOSED)
+        closed_data = criteria.apply(
+            scrape_closed_history(searchname), search_type=SearchRun.CLOSED
+        )
         run = record_search_run(
             request,
             searchname,
@@ -512,7 +523,7 @@ def prediction_market_logic(request, criteria=None):
         if not closed_data:
             return JsonResponse({"error": "No data available"}, status=404)
 
-        prediction = predict_market_prices(closed_data, datetime.now())
+        prediction = forecast_market(closed_data, datetime.now())
         if prediction is None:
             update_search_run_observability(
                 run,
@@ -520,7 +531,7 @@ def prediction_market_logic(request, criteria=None):
                 succeeded=False,
                 failure_code=FAILURE_INSUFFICIENT_DATA,
             )
-            return JsonResponse({"error": "No price data in the last 90 days"}, status=404)
+            return JsonResponse({"error": "No dated price data available"}, status=404)
         update_search_run_observability(run, duration_ms=timer.elapsed_ms())
         return JsonResponse({"keyword": searchname, **prediction})
 

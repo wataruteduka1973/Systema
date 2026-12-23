@@ -83,6 +83,7 @@ Windowsの `run_systema.bat` と同じ流れをLinuxで1コマンドで行いま
 - 環境変数で指定したDB設定はそのまま使います。足りない値は `~/.config/systema/database.env` から読み、まだ足りなければ入力を求めます。
 - 接続に成功すると、入力した値を `~/.config/systema/database.env` に保存するか確認します。LinuxにはWindowsのDPAPIがないため、プロジェクトの外に所有者だけが読める形（フォルダー700・ファイル600）で保存します。`~/.pgpass` と同じ考え方です。接続に失敗した値は保存しません。
 - Windowsと共有しているフォルダーにWindows用の `.venv` がある場合は、`.venv-linux` を使います。
+- `SYSTEMA_LISTING_REFRESH_INTERVAL_SECONDS`（既定600秒）は、ウォッチ商品と出品の商品ページを確認する間隔です。`0` でこの更新だけを止められます。
 - `SYSTEMA_ALERT_SCHEDULER=false` で定期実行を止められます。`DB_ENGINE=sqlite` を指定するとSQLiteで起動します。
 
 ## 関連ファイル

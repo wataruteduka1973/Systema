@@ -23,6 +23,7 @@ Systema is a Django application that searches Yahoo! Auctions data, stores owner
 | Authentication and profile | `docs/features/accounts.md` |
 | Notification center | `docs/features/notifications.md` |
 | Alert rules | `docs/features/alert-rules.md` |
+| Automatic refresh of watched and listed items | `docs/features/listing-refresh.md` |
 | Error capture and diagnostics | `docs/features/error-logging.md` |
 | Administrator monitoring | `docs/features/admin-monitoring.md` |
 | Seller and inventory management | `docs/features/seller-management.md` |

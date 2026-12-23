@@ -187,7 +187,7 @@ def test_target_analysis_records_current_failure_without_overwriting_closed_run(
 
 
 def test_prediction_records_no_data_as_safe_failure(monkeypatch):
-    monkeypatch.setattr(utils, "scrape_data", lambda keyword: [])
+    monkeypatch.setattr(utils, "scrape_closed_history", lambda keyword: [])
 
     response = api.prediction_market(
         RequestFactory().get("/taskle/prediction_market", {"keyword": "カメラ"})
@@ -218,6 +218,7 @@ def test_parse_failure_keeps_public_503_and_records_distinct_code(monkeypatch, h
     cache.clear()
     monkeypatch.setattr(api, "scrape_data", fail)
     monkeypatch.setattr(utils, "scrape_data", fail)
+    monkeypatch.setattr(utils, "scrape_closed_history", fail)
     request = RequestFactory().get("/taskle/search", {"keyword": "カメラ"})
     if handler is utils.update_market_data_logic:
         request = RequestFactory().post("/taskle/search?keyword=カメラ")

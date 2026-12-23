@@ -187,7 +187,7 @@ def test_regenerate_guide_screenshots(db_for_e2e, live_server, monkeypatch):
             )
             page.select_option("#searchWordDropdown", label=KEYWORD)
             page.click("#predictSavedKeyword")
-            page.locator("#predictionTable tbody tr").first.wait_for()
+            page.locator("#predictionSummary .analysis-card").first.wait_for()
             page.wait_for_timeout(1500)  # chart animation
             _shoot(page, "yahuoku_analysis_screen", "#predictionSection")
 

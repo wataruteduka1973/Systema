@@ -81,7 +81,7 @@ def test_regenerate_document_screenshots(db_for_e2e, live_server, monkeypatch):
 
             # 相場分析: prediction for the keyword.
             page.goto(f"{base}/taskle/Deep_Analysis?source=new&keyword={KEYWORD}")
-            page.locator("#predictionTable tbody tr").first.wait_for()
+            page.locator("#predictionSummary .analysis-card").first.wait_for()
             _shoot(page, "market_analysis", "#predictionSection")
 
             # ターゲット分析: also saves the condition, which feeds the top page and alerts.

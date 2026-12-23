@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!response.ok) throw await window.SystemaFeedback.responseError(response, '相場データを取得できませんでした');
             const data = await response.json();
             if (data.error) throw new Error(data.error);
-            renderMarketSummary(data.analysis?.summary || {});
+            renderMarketSummary(data.analysis?.summary || {}, data.analysis?.conditionMarket || {});
             renderConditionStats(data.analysis?.conditionMarket || {});
             document.getElementById('searchDay').textContent = data.searchDay || '';
             storedSection.hidden = false;
@@ -202,17 +202,15 @@ function formatYen(value) {
     return Number.isFinite(Number(value)) ? `${Number(value).toLocaleString()}円` : '—';
 }
 
-function renderMarketSummary(summary) {
+function renderMarketSummary(summary, conditionMarket) {
     const values = [
         ['商品数', `${summary.count || 0}件`],
-        ['中央値', formatYen(summary.median)],
-        ['平均価格', formatYen(summary.mean)],
-        ['価格変動', summary.coefficientOfVariation == null ? '—' : `${summary.coefficientOfVariation}%`],
-        ['中央50%の幅', formatYen(summary.iqr)],
+        ['中央値（ジャンク除く）', formatYen(conditionMarket.medianPriceExcludingJunk)],
+        ['多くの落札価格', summary.q1 == null ? '—' : `${summary.q1.toLocaleString()}〜${formatYen(summary.q3)}`],
         ['外れ値候補', `${summary.outlierCount || 0}件`]
     ];
     document.getElementById('marketSummaryCards').innerHTML = values.map(([label, value]) => `
-        <div class="col-6 col-lg-2"><div class="analysis-card">
+        <div class="col-6 col-lg-3"><div class="analysis-card">
             <div class="text-muted small">${label}</div><div class="value">${value}</div>
         </div></div>`).join('');
 }

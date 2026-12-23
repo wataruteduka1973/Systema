@@ -347,7 +347,7 @@ def complex_market_data(request):
 
 def prediction_market(request):
     """
-    過去90日間の価格推移を分析し、異常値を排除した90日移動平均と1ヶ月予測を返す。
+    落札データから現在の相場、価格推移、30日後の予想と検証結果を返す。
     """
     if request.method == "GET":
         criteria, guard_response = _external_search_guard(request, "prediction")

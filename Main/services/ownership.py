@@ -66,6 +66,10 @@ def claim_session_data(user: Any, session_key: str) -> None:
                         "buy_label",
                         "buy_score",
                         "buy_reason",
+                        "shipping_fee",
+                        "is_fixed_price",
+                        "market_sales_count",
+                        "ends_at",
                     ):
                         setattr(existing, field, getattr(item, field))
                     existing.save()

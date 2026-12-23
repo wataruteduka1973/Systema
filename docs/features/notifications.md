@@ -10,6 +10,8 @@ Phase 5 gives each authenticated user one place to review actionable Systema eve
 - List, read/unread, and read-all operations start from `request.user`. Another user's ID returns 404.
 - The profile page shows only the unread count and a link. The full list is at `/taskle/notifications` to avoid adding more workflow controls to the profile.
 - Watch creation is not a price-drop event. A later lower observation creates one price-drop notification, and ending-soon is emitted at most once per watch per local day.
+- In the last hour one `watch_ending_now` notification replaces the 24-hour one, once per watch. When
+  an item is seen as ended, one `watch_ended` notification gives the final price and bid count.
 - A failed saved-search run creates its own notification titled with the saved search's name. Failure text exposes only a stable classification and never raw exceptions or upstream content.
 - Successful saved-search runs are routine (the scheduler refreshes hourly), so they fold into one
   `saved_search_succeeded` notification per user and local day (`saved-search-daily:<date>`). Its

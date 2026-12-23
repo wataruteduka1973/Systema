@@ -22,7 +22,7 @@ from Main.domain.seller_listing import money, normalize_listing_url
 from Main.domain.seller_status import ACTION_LABELS, assess_listing, listing_price
 from Main.models.inventoryitem import InventoryItem
 from Main.models.sellerlisting import SaleRecord, SellerListing, SellerListingSnapshot
-from Main.scraping.seller_listing import ListingParseError, fetch_listing
+from Main.scraping.seller_listing import ListingObservation, ListingParseError, fetch_listing
 from Main.services.alert_rules import evaluate_seller_alert_rules
 from Main.services.exceptions import ExternalServiceError, SearchRateLimitError
 
@@ -397,10 +397,23 @@ def refresh_listing(user: Any, listing_id: int) -> SellerListing:
     initial = owned_listing(user, listing_id)
     enforce_refresh_limit(user)
     observation = fetch_listing(initial.url)  # No DB transaction across external I/O.
+    return apply_seller_observation(
+        user, listing_id, observation, expected_updated_at=initial.updated_at
+    )
+
+
+def apply_seller_observation(
+    user: Any,
+    listing_id: int,
+    observation: ListingObservation,
+    *,
+    expected_updated_at: datetime,
+) -> SellerListing:
+    """Store one fetched page and its snapshot, then evaluate the owner's rules."""
     observed_at = timezone.now()
     with transaction.atomic():
         item = SellerListing.objects.select_for_update().get(user=user, pk=listing_id)
-        if item.updated_at != initial.updated_at:
+        if item.updated_at != expected_updated_at:
             raise ListingConflictError("取得中に出品が変更されました。再度更新してください")
         observed_at = unique_observed_at(item, observed_at)
         item.name = observation.name
@@ -414,6 +427,8 @@ def refresh_listing(user: Any, listing_id: int) -> SellerListing:
         if item.status in {"draft", "active", "ended"}:
             item.status = observation.status
         item.last_checked_at = observed_at
+        item.refresh_attempted_at = observed_at
+        item.refresh_failures = 0
         item.save()
         price, source = predicted_price(item)
         inputs = profit_inputs(item)

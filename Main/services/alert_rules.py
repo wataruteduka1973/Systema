@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -255,6 +256,7 @@ def evaluate_watch_alert_rules(item: WatchItem, *, remaining_seconds: int | None
     created_count = 0
     source = {
         "price": item.current_price,
+        "totalPrice": item.current_price + (item.shipping_fee or 0),
         "bidding": item.bidding,
         "remainingSeconds": remaining_seconds,
         "buyScore": item.buy_score,
@@ -411,6 +413,19 @@ def evaluate_saved_search_alert_rules(run: SearchRun) -> int:
     return created_count
 
 
+def _bids_unchanged_since(latest: SellerListingSnapshot) -> datetime:
+    """First observation of the current bid count. Automatic refresh stores snapshots minutes to
+    hours apart, so comparing only the previous one would never reach a day."""
+    snapshots = SellerListingSnapshot.objects.filter(
+        seller_listing_id=latest.seller_listing_id, observed_at__lte=latest.observed_at
+    )
+    changed = snapshots.exclude(bidding=latest.bidding).order_by("-observed_at").first()
+    if changed is not None:
+        snapshots = snapshots.filter(observed_at__gt=changed.observed_at)
+    first = snapshots.order_by("observed_at").first()
+    return first.observed_at if first is not None else latest.observed_at
+
+
 def _seller_match(
     rule: AlertRule,
     latest: SellerListingSnapshot,
@@ -440,9 +455,8 @@ def _seller_match(
     if rule.rule_type == "bid_stalled":
         if previous is None or latest.bidding != previous.bidding:
             return False
-        elapsed_hours = (
-            Decimal(str((latest.observed_at - previous.observed_at).total_seconds())) / 3600
-        )
+        since = _bids_unchanged_since(latest)
+        elapsed_hours = Decimal(str((latest.observed_at - since).total_seconds())) / 3600
         return elapsed_hours >= threshold
     return False
 
