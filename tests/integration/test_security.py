@@ -9,7 +9,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.mark.parametrize(
     "view_name",
-    ["yahuoku_history", "Deep_Analysis", "Deep_Analysis_now"],
+    ["market_search", "Deep_Analysis", "Deep_Analysis_now"],
 )
 def test_mutating_pages_issue_csrf_cookie(client, view_name):
     response = client.get(reverse(view_name))

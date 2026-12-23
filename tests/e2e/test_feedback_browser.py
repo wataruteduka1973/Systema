@@ -1,6 +1,7 @@
 """Failures show an in-page message instead of a browser dialog, and the page keeps its state."""
 
 import json
+import re
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -45,18 +46,16 @@ def test_failed_history_update_shows_server_error_not_success(db_for_e2e, live_s
                 "**/taskle/update_market_data*",
                 lambda r: _json(r, 500, {"error": "保存に失敗しました"}),
             )
-            page.goto(f"{live_server.url}/taskle/yahuoku_history")
-            page.select_option("#searchWordDropdown", "camera")
-            page.click("#updateMarketData")
+            page.goto(f"{live_server.url}/taskle/market-search?mode=history")
+            page.select_option("#historyKeyword", "camera")
+            page.click("#historyUpdateButton")
 
-            message = page.locator("#systemaFeedback [role=alert]")
-            expect(message).to_contain_text("更新に失敗しました: 保存に失敗しました")
-            expect(page.locator("#systemaFeedback")).not_to_contain_text("更新しました。")
-            expect(page.locator("#updateMarketData")).to_be_enabled()
+            message = page.locator("#marketMessage")
+            expect(message).to_have_text("保存に失敗しました")
+            expect(message).to_have_class(re.compile("alert-danger"))
+            expect(page.locator("#historyKeyword")).to_have_value("camera")
+            expect(page.locator("#historyUpdateButton")).to_be_enabled()
             assert dialogs == []
-
-            message.get_by_role("button", name="閉じる").click()
-            expect(message).to_have_count(0)
         finally:
             browser.close()
 

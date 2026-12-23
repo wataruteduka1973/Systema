@@ -7,7 +7,6 @@
         marketStatistics = options.statistics || null;
         selectedItems.clear();
         ensureComparisonUi();
-        renderStatistics();
         renderTray();
     }
 
@@ -89,22 +88,6 @@
                 </div>
             </div>`;
         document.body.appendChild(modal);
-    }
-
-    function renderStatistics() {
-        const container = document.getElementById('marketStatisticsSummary');
-        if (!container) return;
-        container.innerHTML = '';
-        if (!marketStatistics || !marketStatistics.count) return;
-        const cards = [
-            ['データ件数', `${marketStatistics.count}件`],
-            ['中央値', formatYen(marketStatistics.median)],
-            ['価格変動幅', formatYen(marketStatistics.priceRange)],
-            ['四分位範囲', formatYen(marketStatistics.iqr)],
-            ['変動係数', `${marketStatistics.coefficientOfVariation}%`],
-            ['外れ値候補', `${marketStatistics.outlierCount}件`],
-        ];
-        cards.forEach(([label, value]) => container.appendChild(createMetricCard(label, value)));
     }
 
     function renderTray() {
