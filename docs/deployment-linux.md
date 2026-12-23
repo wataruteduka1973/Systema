@@ -8,7 +8,7 @@ Linuxサーバーでは、Docker Composeで次の5つのサービスをまとめ
 | `redis` | ログイン・外部検索の回数制限カウンター（ディスクには保存しない） |
 | `migrate` | 起動のたびにマイグレーションを適用して終了する |
 | `web` | gunicorn（`WEB_CONCURRENCY` 個のワーカー）。静的ファイルはWhiteNoiseが配信 |
-| `scheduler` | `manage.py run_alert_scheduler`。1時間ごとに `run_alerts` を実行（このサービスだけ） |
+| `scheduler` | `manage.py run_alert_scheduler`。1時間ごとに `run_alerts`、10分ごとに `refresh_listings` を実行（このサービスだけ） |
 
 `web` は定期実行を起動しません（`SYSTEMA_ALERT_SCHEDULER=false`）。定期実行は `scheduler` の1プロセスだけで行い、同時実行はPostgreSQLのアドバイザリーロックでも防ぎます。
 

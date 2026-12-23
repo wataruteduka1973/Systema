@@ -6,13 +6,30 @@ Related designs: `docs/design/api.md` and `docs/design/database.md`.
 
 リリースに向け、保存検索、ウォッチリスト、履歴比較、通知、価格アラート、出品・利益管理、管理監視を、既存の所有者分離と検索フローを壊さず段階的に追加する。購入判断から仕入れ、出品、販売結果、利益検証までを一つの循環として扱う。
 
+## Phase Status (2026-12-23)
+
+各Phaseの節には、完了時点の計画と検証記録を残す。現在の仕様は`docs/features/`を正とする。
+
+| Phase | 状態 |
+|---|---|
+| 0〜3C | 実装済み（ウォッチのタグは保留） |
+| 4 出品支援 | 実装済み（検索履歴の比較は保留） |
+| 5 通知、6 アラート | 実装済み。アプリ内スケジューラーで定期実行（ADR 0006、0007）。メール通知は未実装 |
+| 7A 販売実績の集計 | 実装済み |
+| 7B 推薦・学習 | 未着手（販売実績の蓄積待ち） |
+| 8 管理監視 | 実装済み |
+| 9 公開準備 | 診断・ジョブ制御・Docker Composeは実装済み。本番環境での確認は未実施（[チェックリスト](../features/release-readiness.md)） |
+| CSV出力、複数市場（M0〜M4） | 未実装 |
+
+計画外の追加: 相場検索・相場分析の統合、おすすめと市場の動き、ウォッチ商品・出品の自動更新、相場予想の方式変更。
+
 ## Current Baseline
 
 - `SearchRun`は所有者、キーワード、検索種別、件数、成功可否、実行日時を保持する。
 - `scraping`は`SearchRun`単位の商品スナップショットを保持する。
-- `WatchItem`は追加時・現在価格、状態、相場中央値、買い時判定を保持し、検索時に更新される。
+- `WatchItem`は追加時・現在価格、状態、相場中央値、買い時判定を保持し、検索時と商品ページの自動更新時に更新される。
 - ユーザーページとAPIには所有者分離テストがある。
-- 管理者画面には基本件数、直近エラー、ログ末尾表示がある。
+- 管理者画面は検索成功率、失敗分類、日次エラー、データ件数を集計表示する（ログ本文は表示しない）。
 - 本番用Secret、DEBUG禁止、Hosts、HTTPS、Secure Cookie、CSRF、外部検索レート制限は設定済み。
 - 在庫、出品、費用、出品観測履歴はPhase 3A/3Bで実装済み。Phase 7Aは確定販売実績の集計、Phase 7Bは十分な実績が得られた後の推薦を扱う。本番適用の検証状況は各PhaseのStatusを参照する。
 
@@ -175,7 +192,7 @@ Phase 0は後続機能の依存関係に沿って分割し、検索契約を先�
 - 新着候補と購入上限内の候補を通知対象に加える。相場根拠、費用前提、更新日時を通知先で確認でき、ウォッチへ登録できること。
 - 通知頻度、停止、重複抑制を用意する。初回検索結果を全件新着扱いせず、取得失敗を商品消失や値下げと判定しない。
 
-**Status:** Implemented and locally verified on 2026-09-10: owner-scoped rule CRUD/UI, watch and saved-search buyer evaluation, new and within-budget candidate evidence with watch registration, five seller evaluations, cooldown/dedupe, and the `run_alerts` management command. `verify --feature alerts`, targeted mypy, Sphinx, JavaScript syntax checks, 291 non-E2E regression tests (one skipped), and 9 SQLite Playwright E2E tests passed. Scheduler connection and email outbox remain intentionally deferred until deployment and in-app stability. Production migration, PostgreSQL behavior, production browser behavior, scheduler, email, and GitHub CI remain **NOT VERIFIED**.
+**Status:** Implemented and locally verified on 2026-09-10: owner-scoped rule CRUD/UI, watch and saved-search buyer evaluation, new and within-budget candidate evidence with watch registration, five seller evaluations, cooldown/dedupe, and the `run_alerts` management command. `verify --feature alerts`, targeted mypy, Sphinx, JavaScript syntax checks, 291 non-E2E regression tests (one skipped), and 9 SQLite Playwright E2E tests passed. The scheduler was connected later (2026-10-11, ADR 0006). Email outbox remains deferred. Production migration and production browser behavior remain **NOT VERIFIED**.
 
 ### Phase 7: Seller intelligence and outcome learning
 
@@ -224,7 +241,7 @@ Phase 0は後続機能の依存関係に沿って分割し、検索契約を先�
 
 ## Usability and monetization expansion (2026-09-03)
 
-**Status: 計画へ採用、未実装。** オークファンの検索アラート、期間比較、利益計算、出品モニター、売上集計、CSVを参考に、既存フローをつなぐ。料金は未決定で、有料提供開始を意味しない。複数市場の詳細は[Multi-market sourcing](../features/multi-market-sourcing.md)を参照する。
+**Status:** Phase 3CとPhase 7Aは実装済み。CSVと複数市場は未実装。オークファンの検索アラート、期間比較、利益計算、出品モニター、売上集計、CSVを参考に、既存フローをつなぐ。料金は未決定で、有料提供開始を意味しない。複数市場の詳細は[Multi-market sourcing](../features/multi-market-sourcing.md)を参照する。
 
 ### Phase 3C: Buying budget and reusable cost assumptions
 

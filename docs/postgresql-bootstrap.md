@@ -2,11 +2,13 @@
 
 対象DDL: `sql/postgresql/001_systema_schema.sql`
 
+> 通常は、この手順は不要です。空のPostgreSQLデータベースで`python manage.py migrate`を実行すれば、すべてのテーブルが作成されます。`run_systema.bat`、`run_systema.sh`、Docker Composeもこの方法を使います。以下は、初期の5テーブルをDDLで手動作成する必要がある場合だけ使います。
+
 ## 方針
 
-認証、権限、セッション、管理画面、マイグレーション履歴などのDjango標準テーブルは、利用するDjangoバージョン自身に作成させます。DDLはSystemaの`Main`アプリが現在使用する5テーブルだけを作成します。
+認証、権限、セッション、管理画面、マイグレーション履歴などのDjango標準テーブルは、利用するDjangoバージョン自身に作成させます。DDLはSystemaの`Main`アプリの初期5テーブル（マイグレーション`0009`時点）だけを作成します。保存検索、在庫・出品・販売、アラート、通知などのテーブルと列は、後続のマイグレーションで追加します。
 
-このDDLは現行モデルとの互換性を優先しています。そのため、既存仕様の`Main_scraping.SearchDay`と`Bidding`はPostgreSQLでも`text`、旧来の大文字フィールド名も引用符付きで維持しています。これらの型変更はデータ移行後に別マイグレーションとして実施します。
+このDDLは`0009`時点のモデルとの互換性を優先しています。そのため、既存仕様の`Main_scraping.SearchDay`と`Bidding`はPostgreSQLでも`text`、旧来の大文字フィールド名も引用符付きで維持しています。これらの型変更はデータ移行後に別マイグレーションとして実施します。
 
 ## 前提
 
@@ -48,8 +50,9 @@ python manage.py check_database
 3. Djangoの`contenttypes`、`auth`、`admin`、`sessions`マイグレーションを適用します。
 4. Django標準テーブルを診断します。
 5. DDLを1回だけ適用します。
-6. `Main`の既存マイグレーションを実行済みとして記録します。
-7. Systemaテーブルとマイグレーション状態を確認します。
+6. `Main`の`0009`までを実行済みとして記録します。
+7. `python manage.py migrate`で`0010`以降を適用します。
+8. Systemaテーブルとマイグレーション状態を確認します。
 
 例:
 
@@ -64,8 +67,8 @@ $env:PGPASSWORD = $env:DB_PASSWORD
 psql --host $env:DB_HOST --port $env:DB_PORT --username $env:DB_USER --dbname $env:DB_NAME --set ON_ERROR_STOP=1 --file sql/postgresql/001_systema_schema.sql
 Remove-Item Env:PGPASSWORD
 
-python manage.py check_database --require-systema
 python manage.py migrate Main 0009 --fake
+python manage.py migrate
 python manage.py check_database --require-standard --require-systema
 python manage.py showmigrations
 python manage.py migrate --plan
@@ -73,7 +76,7 @@ python manage.py migrate --plan
 
 `--fake`は、DDLで実テーブルを作成した後に限って使用します。DDLが途中失敗した場合や、既存テーブルの構造がDDLと一致しない場合に実行してはいけません。
 
-`check_database --require-systema`が成功する前に`migrate Main ... --fake`へ進んではいけません。PowerShellへコマンドを1行ずつ貼り付ける場合、`throw`の後も次の行を手動実行できてしまうため、エラー発生時点で作業を止めてください。
+`psql`がエラーなしで5テーブルを表示する前に`migrate Main 0009 --fake`へ進んではいけません。`check_database --require-systema`は後続のマイグレーションが作るテーブルも確認するため、`migrate`の後に実行します。PowerShellへコマンドを1行ずつ貼り付ける場合、`throw`の後も次の行を手動実行できてしまうため、エラー発生時点で作業を止めてください。
 
 DDLの日本語既定値は、Windows版`psql`のSJIS/UTF-8差異に影響されないPostgreSQL Unicodeエスケープ表記を使用しています。
 
@@ -105,6 +108,8 @@ DDLの日本語既定値は、Windows版`psql`のSJIS/UTF-8差異に影響され
 外部キーは`auth_user`、`Main_searchrun`へ設定されます。ウォッチURLの一意性は、ログインユーザーと匿名セッションで別々の部分ユニークインデックスにより保証されます。
 
 ## SQLiteデータの移行
+
+> **対象は初期のテーブルだけです。** 保存検索、在庫・出品・販売実績、仕入れ予算、アラート、通知、ウォッチの価格履歴は移行されず、除外件数にも表示されません。保存検索から実行した検索履歴（`SearchRun.saved_search`）が1件でもあると、投入は外部キーエラーで失敗し、全体がロールバックされます（2026-12-23にPostgreSQL 16で確認）。これらの機能を使っているSQLiteデータには使わないでください。
 
 DDL適用とマイグレーション確認が完了した空のPostgreSQLに限り、専用コマンドで既存SQLiteデータを移します。通常移行へ含めるのは、ユーザー、グループ、所有者を確認できる検索実行・検索語・ウォッチ商品、および`SearchRun`に連結された商品です。所有者不明データ、未連結の旧商品、過去のエラーログはSQLiteバックアップだけに保存します。
 
@@ -149,7 +154,7 @@ python manage.py import_postgresql_data "C:\SystemaMigration\systema-data.json"
 ```powershell
 python manage.py check_database --require-standard --require-systema
 python manage.py check
-python manage.py test
+python manage.py showmigrations Main
 ```
 
 画面ではログイン、検索履歴、検索結果詳細、検索語履歴、ウォッチリストをユーザーごとに確認します。匿名セッションのデータは所有権を維持して移しますが、古いブラウザーセッションが失われている場合は画面から再参照できないことがあります。

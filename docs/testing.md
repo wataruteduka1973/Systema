@@ -68,15 +68,20 @@ coverage report
   push/pull_requestの二重実行をしない。同じrefの古い実行は新しいpushで取り消す。
 - Tests: PostgreSQL 18で`-m "not e2e"`を実行する。ブラウザーを持たないため、E2Eを含めない。
 - E2E Tests: Playwrightのchromium headless shellを取得して`-m e2e`だけを実行する。
+- Linux container: シェルスクリプトを検査し、Docker Composeの一式を起動して`smoke-test.sh`を実行する。
+- Documentation: Sphinxを警告をエラーとしてビルドする。
 - PlaywrightはCI・ローカル・クラウドセッションで同じ版になるよう`requirements-dev.txt`で固定する。
   1.56.0はクラウドイメージ同梱のChromium（revision 1194）に対応する。
 
 ## E2E browser testing (pytest-playwright)
 
 E2Eテストは、起動済みのDjangoアプリケーションに対してPlaywright同期APIでブラウザー自動化を行う。
-通知画面（`/taskle/notifications`）とアラート条件画面（`/taskle/alerts`）の以下を検証する:
+主な検証内容:
 
 - ログインと初期表示
+- トップページのおすすめ・市場の動き、相場検索、相場分析、ターゲット分析、ウォッチリスト
+- 出品からの販売結果確定、販売実績分析
+- 管理者モニタリング、保存検索の取得状況
 - 通知の未読フィルター
 - 個別・一括既読操作
 - ユーザー間の所有者分離
@@ -86,12 +91,14 @@ E2Eテストは、起動済みのDjangoアプリケーションに対してPlayw
 - 外部通信（Yahoo! Auctionsへのアクセス）がないこと
 - アラート条件の作成・編集・削除と所有者分離
 
+`test_guide_screenshots.py`と`test_document_screenshots.py`は画像を作るためのもので、出力先の環境変数を指定しない限りskipする。
+
 ### 前提条件
 
 1. **SQLiteテストDB**: E2Eテストは本番DB接続なし。環境変数 `DB_ENGINE=sqlite` で隔離。
 2. **Chromiumブラウザー**: Playwright経由でインストール・管理。
-3. **外部通信allowlist**: 許可ホストに `localhost`、`127.0.0.1`、`fonts.googleapis.com`、`fonts.gstatic.com`（Google Fonts）のみ。
-   - その他のホストへのリクエストはテスト失敗。
+3. **外部通信**: 画面が読み込む外部ホストは `fonts.googleapis.com`、`fonts.gstatic.com`（Google Fonts）だけ。`test_notifications_browser.py` はこれと `localhost`、`127.0.0.1` 以外へのリクエストを失敗にする。
+   - Yahooからの取得は、HTTP取得の境界でfixtureや生成データへ差し替える。
    - URLとホスト名をエラー出力に含める。
 4. **ユーザー・通知フィクスチャ**: 各テストメソッドで独立したテストユーザーと通知を作成。
 
@@ -110,7 +117,7 @@ pytest tests/e2e/test_notifications_browser.py -v
 pytest -m e2e -v
 ```
 
-Phase 6の絞り込み検証は`python manage.py verify --feature alerts`、保存済みデータだけの手動評価は`python manage.py run_alerts --evaluate-only`を使用する。
+アラートの絞り込み検証は`python manage.py verify --feature alerts`、保存済みデータだけの手動評価は`python manage.py run_alerts --evaluate-only`を使用する。
 
 GitHub Actionsではヘッドレス実行だけを行うため、E2Eジョブは
 `python -m playwright install --with-deps --only-shell chromium` でPlaywrightの
@@ -168,7 +175,6 @@ DB名の既定値は既存起動スクリプトと同じ `Yahuoku_analyze_DB`。
 ラッパーは既存のプロセス環境変数を優先し、不足分だけ保存設定で補う。
 実行後は元の環境変数へ戻し、Pythonの終了コードを返す。
 設定・起動だけでDB作成、マイグレーション、パッケージ更新は行わない。
-従来の `run_systema.bat` は引き続き対話入力方式を使用する。
 Codexから実行する場合も、Python本体へのアクセスが許可された実行環境が必要。
 
 ## Fixture strategy

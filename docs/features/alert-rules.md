@@ -118,4 +118,4 @@ Run `python manage.py verify --feature alerts`, `node --check Main/static/JS/Ale
 
 Local verification on 2026-09-10 passed: `verify --feature alerts`, targeted mypy, Sphinx with warnings treated as errors, JavaScript syntax checks, `291 passed, 1 skipped` non-E2E regression tests, and `9 passed` SQLite Playwright E2E tests. The E2E suite includes the 390px alert-rule CRUD workflow and the existing notification workflow.
 
-Production migration, PostgreSQL behavior, scheduler connection, email outbox, production browser behavior, and GitHub Actions remain **NOT VERIFIED** and belong to the Phase 9 release gate or later deployment work.
+Since then the scheduler has been connected (see Scheduled execution), and GitHub Actions runs these tests on PostgreSQL. Production migration and production browser behavior remain **NOT VERIFIED** (`release-readiness.md`). Email delivery is not implemented.

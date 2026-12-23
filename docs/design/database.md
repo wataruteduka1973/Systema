@@ -2,17 +2,17 @@
 
 ## 1. Purpose and Status
 
-本書は現行DBの実態と、リリースロードマップに必要な将来スキーマを定義する。2026-09-12のソースにはMain migration `0022_sale_record_category_phase7`まで存在し、在庫・出品・購入判断・販売実績・通知・アラートのモデルも存在する。各DBへの適用状態は別途確認が必要。PostgreSQLを標準、SQLiteを明示的な互換環境としDjango migrationを使用する。下記の古いbaseline表や将来案は実装済み一覧とは区別する。
+本書は現行DBの実態と、将来スキーマの案を定義する。2026-12-23のソースのmigration headは`0028_listing_auto_refresh`で、保存検索、ウォッチ履歴、在庫・出品・購入判断・販売実績、通知・アラートは実装済み。`WatchTag`、`OperationalEvent`、`scraping`の正規化列、`SearchRun.completed_at`は未実装。各DBへの適用状態は別途確認が必要。列の正は`Main/models/`とする。PostgreSQLを標準、SQLiteを明示的な互換環境としDjango migrationを使用する。
 
 ## 2. Current Schema Baseline
 
-以下の表は`0009_search_ownership`時点を中心とする歴史的baseline。現在のSearchRunにはcriteria_snapshot/result_snapshot/trigger/duration_ms/failure_codeが追加済みであり、表の不足項目を現在も未実装と解釈しない。ソース上のheadは0022、実DB適用は本改訂で未検証。
+以下の表は`0009_search_ownership`時点を中心とする歴史的baseline。その後に追加した列とテーブルは5章以降に記載する。
 
 A0保存境界は実装済み。新Core物理モデルは未実装: [越境ロードマップ](../plans/cross-border-research-roadmap.md)にCore/Commerce/CrossBorderと既存モデルの対応、原子保存、追加→backfill→検算→読取切替の契約を定義する。Mainのapp label/既存PK・FK・JPY列は維持し、scrapingの即時改名/削除は行わない。Product未照合、SearchDayの時刻不明、ownerless行を推測で補完しない。新物理スキーマはA0のADRとX1で確定し、既存PurchaseDecisionのversion=1を新algorithm_versionと同一視しない。rollbackは読取窓口の切戻しを基本とし、新データをDROPしない。
 
 | Model/table | Main fields | Ownership/relations | Current issue |
 |---|---|---|---|
-| `SearchRun` | keyword, search_type, item_count, succeeded, created_at | userまたはsession_key、items | 条件、trigger、所要時間、失敗分類がない |
+| `SearchRun` | keyword, search_type, item_count, succeeded, created_at | userまたはsession_key、items | 条件、trigger、所要時間、失敗分類は追加済み（5.1） |
 | `scraping` | SearchWord, SearchDay, Bidding, EndPrice, StartPrice, Name, URL | nullable SearchRun FK | legacy命名、日時/入札がtext、状態・商品キーがない |
 | `searchwordlog` | word, searched_at | userまたはsession_key | SearchRunと役割が重複 |
 | `WatchItem` | URL、画像URL、追加/現在価格、入札、状態、相場、買い時判定、メモ、優先度、カテゴリ、ライフサイクル | userまたはsession_key、価格履歴 | タグは未実装 |
@@ -67,7 +67,7 @@ User
 
 ### 5.1 SearchRun
 
-Add:
+`completed_at`以外は実装済み（`0010`〜`0013`）。インデックスの実装状況はモデルを正とする。
 
 | Field | Type | Rule |
 |---|---|---|
@@ -89,7 +89,7 @@ Indexes:
 
 `keyword`は既存UI互換で維持する。保存期間削除はFK cascadeに任せず、比較・通知参照を考慮した明示的retention serviceで行う。
 
-### 5.2 scraping compatibility extension
+### 5.2 scraping compatibility extension（未実装）
 
 既存テーブルをリリース前に全面置換しない。以下の正規化列をnullableで追加し、新規保存から埋める。
 
@@ -128,6 +128,8 @@ until a search finds the listing again.
 
 ### 6.1 SavedSearch
 
+Implemented by `0012`, `0013` and `0027`.
+
 | Field | Type/constraint |
 |---|---|
 | id | BigAutoField PK |
@@ -154,7 +156,7 @@ Constraints:
 `0027_saved_search_refresh_interval`は列と制約を追加するだけで、既存行は既定値1（従来どおり毎時）になる。取得状況（最終成功・直近の失敗・次回予定）は`SearchRun`から算出し、列として重複保存しない。
 - 保存条件は常にターゲット分析として実行し、終了時間条件は現在出品側だけに適用
 
-### 6.2 WatchTag
+### 6.2 WatchTag（未実装）
 
 - user FK required、name CharField(50)、color CharField(7)
 - unique `(user, name)`
@@ -238,9 +240,9 @@ Constraints and indexes:
 - predicted_sale_price、estimated_fee、estimated_profit
 - calculation_inputs JSON: acquisition/shipping/packaging/other cost, fee rate as decimal string, sale price, price source, target profit
 - observed_status: active/ended
-- sell_through_risk is deferred to Phase 7 (not persisted yet)
+- sell_through_risk is deferred to Phase 7B (not persisted)
 - observed_at DateTime indexed
-- unique `(seller_listing, observed_at)`; one row per accepted manual refresh, including unchanged values. Refresh rejects a stale updated_at under a row lock before writing.
+- unique `(seller_listing, observed_at)`; one row per accepted manual or automatic refresh, including unchanged values. Refresh rejects a stale updated_at under a row lock before writing.
 
 Index `(seller_listing, -observed_at)`。推奨根拠を再現するため、計算に使った時点値を保存する。
 
@@ -303,7 +305,7 @@ Unique `(user, dedupe_key)`。同じ条件が再通知可能な場合、dedupe k
 
 ## 9. Operational Monitoring
 
-### OperationalEvent
+### OperationalEvent（未実装）
 
 Future design, deferred from Phase 8: the accepted monitoring scope aggregates
 existing `SearchRun` and `ErrorLog` rows. No OperationalEvent table or migration is
@@ -341,16 +343,16 @@ profit_margin = estimated_profit / sale_price * 100  (sale_price > 0)
 
 ## 11. Retention and Deletion
 
-- SearchRun/scraping: 比較に必要な期間を設定化し、現行の一律50件削除を置換する。
-- Snapshot: 日次集約後の詳細保持期間を設定可能にする。削除前に集約値が必要か確認する。
-- Notification: 既読を一定期間後に削除可能。未読は自動削除しない。
+- SearchRun/scraping: 現行は所有者・キーワード・種別ごとに新しい50件を保持する。比較機能に着手するときは、必要な期間を設定化して置き換える。
+- Snapshot: 自動削除は未実装。追加する場合は日次集約後の詳細保持期間を設定可能にする。削除前に集約値が必要か確認する。
+- Notification: 自動削除は未実装。追加する場合は既読だけを対象とし、未読は削除しない。
 - Seller/Sale: ユーザーが明示削除するまで保持。ただし退会時の方針を利用規約と整合させる。
 - OperationalEvent/log: 最短限の保持期間とローテーションを設定する。
 - Django User削除はuser-owned modelsをCASCADEする。販売実績の法的保持要件が発生する場合は実装前に方針を再決定する。
 
 ## 12. Migration Plan
 
-実際のmigration名は生成時に確認する。現在の`0009`から概ね以下の単位で分割する。
+`0009`からの分割単位。2〜6はWatchTagを除いて実装済み、1はSearchRunの列だけ実装済み、7と8は未着手。
 
 1. SearchRun metadataとscraping正規化nullable列
 2. SavedSearchとSearchRun FK
