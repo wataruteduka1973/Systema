@@ -35,7 +35,7 @@ Django標準のユーザー、セッション、パスワード検証を認証�
 
 価格統計は`Main/services/market_statistics.py`でpandasを使って集計します。DataFrameやSeriesはサービス内部に閉じ、APIではJSONへ変換した中央値、四分位範囲、標準偏差、変動係数、外れ値候補数、ヒストグラムだけを返します。検索結果の比較UIは`Main/static/JS/MarketComparison.js`を相場検索と現在価格検索で共有します。
 
-時系列集計と短期予測は`Main/services/time_series_analysis.py`へ分離します。IQRで外れ値候補を識別し、日次中央値、14日移動中央値、30日後予測と予測範囲を生成します。従来の予測APIフィールドは維持し、新しい日次推移と品質情報を追加します。
+保存データの時系列集計は`Main/services/time_series_analysis.py`、現在の相場・30日後の見込み・過去時点での検証は`Main/services/market_forecast.py`が担当します。トレンドは延長せず、直近30日の中央値と範囲を使います（`features/market-prediction.md`）。
 
 ## Data flow
 

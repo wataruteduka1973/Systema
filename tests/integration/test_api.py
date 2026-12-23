@@ -580,7 +580,7 @@ class TestAPIUtils:
         monkeypatch.setattr(utils, "datetime", FakeDateTime)
         monkeypatch.setattr(
             utils,
-            "scrape_data",
+            "scrape_closed_history",
             lambda keyword: [
                 {"time": "12/31 23:59", "price": 1000},
                 {"time": "01/05 12:00", "price": 1500},
@@ -607,7 +607,7 @@ class TestAPIUtils:
         monkeypatch.setattr(utils, "datetime", FakeDateTime)
         monkeypatch.setattr(
             utils,
-            "scrape_data",
+            "scrape_closed_history",
             lambda keyword: [
                 {"time": "2026-08-12T10:00:00+09:00", "price": 1000},
                 {"time": "2026-08-11T10:00:00+09:00", "price": 1500},

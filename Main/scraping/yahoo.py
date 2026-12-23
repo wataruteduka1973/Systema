@@ -130,6 +130,12 @@ class YahooAuctionParser:
 
         return None
 
+    @staticmethod
+    def extract_total_results(html: str) -> int | None:
+        """How many results the whole search has, or None when the page does not say."""
+        match = re.search(r'"totalResultsAvailable"\s*:\s*(\d+)', html or "")
+        return int(match.group(1)) if match else None
+
     @classmethod
     def extract_listing_items(cls, html: str) -> list[dict[str, Any]]:
         if not html:

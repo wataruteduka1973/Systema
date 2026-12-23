@@ -1,165 +1,236 @@
-// 30日後の相場予想。相場分析画面の両方のタブ（検索履歴・新しいキーワード）から呼び出す。
+// いまの相場と30日後の見込み。相場分析画面の両方のタブ（検索履歴・新しいキーワード）から呼び出す。
 (function () {
-    let currentData = {};
-    let predictionChart = null;
+    const CONDITION_ORDER = ['regular', 'new', 'used', 'junk', 'unknown', 'all'];
+    let segments = [];
+    let chart = null;
+
+    const byId = id => document.getElementById(id);
 
     function yen(value) {
-        return Number.isFinite(Number(value)) ? `${Number(value).toLocaleString()}円` : '—';
+        return value != null && Number.isFinite(Number(value)) ? `${Number(value).toLocaleString()}円` : '—';
     }
 
-    // 指定キーワードの落札データを取得して予想を描画する。成功時は結果、失敗時は null を返す。
+    function yenRange(range) {
+        return range && range.length === 2 ? `${Number(range[0]).toLocaleString()}〜${yen(range[1])}` : '—';
+    }
+
+    function signedPercent(value) {
+        return `${value > 0 ? '+' : ''}${value}%`;
+    }
+
+    function element(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+    }
+
+    // 指定キーワードの落札データを取得して分析を描画する。成功時は結果、失敗時は null を返す。
     async function run(keyword) {
+        const progress = byId('predictionProgress');
+        progress.hidden = false;
         try {
             const response = await fetch(`/taskle/prediction_market?${new URLSearchParams({ keyword })}`);
             if (!response.ok) throw await window.SystemaFeedback.responseError(response, '相場予想に失敗しました');
             const result = await response.json();
             if (result.error) throw new Error(result.error);
-            currentData = result;
-            render(keyword);
+            segments = result.segments || [];
+            byId('predictionKeyword').textContent = `：${keyword}`;
+            byId('predictionSection').hidden = false;
+            fillScopes(result.scope);
+            fillConditions(result.condition);
+            render();
             return result;
         } catch (error) {
             console.error('相場予想エラー:', error);
             window.SystemaFeedback.errorFrom(error, '相場予想に失敗しました');
             return null;
+        } finally {
+            progress.hidden = true;
         }
     }
 
-    function render(keyword) {
-        document.getElementById('predictionKeyword').textContent = `：${keyword}`;
-        document.getElementById('predictionSection').hidden = false;
-        showWarning(currentData.quality?.warning || '');
-        updateSummary();
-        updateChart();
-        updateTable();
-        updateBacktest();
-    }
-
     function hide() {
-        document.getElementById('predictionSection').hidden = true;
+        byId('predictionSection').hidden = true;
     }
 
-    function showWarning(message) {
-        const warning = document.getElementById('prediction-warning');
-        warning.style.display = message ? 'block' : 'none';
-        warning.textContent = message;
+    function option(value, label) {
+        const node = element('option', '', label);
+        node.value = value;
+        return node;
     }
 
-    function updateChart() {
+    function fillScopes(selected) {
+        const scopes = new Map(segments.map(segment => [segment.scope, segment.scopeLabel]));
+        const select = byId('segmentScope');
+        select.replaceChildren(...[...scopes].map(([value, label]) => option(value, label)));
+        select.value = selected;
+        byId('segmentScopeField').hidden = scopes.size < 2;
+    }
+
+    // 選んだカテゴリに十分な落札がある状態だけを選択肢にする。
+    function fillConditions(selected) {
+        const available = segments
+            .filter(segment => segment.scope === byId('segmentScope').value)
+            .sort((a, b) => CONDITION_ORDER.indexOf(a.condition) - CONDITION_ORDER.indexOf(b.condition));
+        const select = byId('segmentCondition');
+        select.replaceChildren(...available.map(segment =>
+            option(segment.condition, `${segment.conditionLabel}・${segment.quality.sampleCount}件`)));
+        select.value = available.some(segment => segment.condition === selected)
+            ? selected : available[0].condition;
+    }
+
+    function selectSegment(scope, condition) {
+        byId('segmentScope').value = scope;
+        fillConditions(condition);
+        render();
+    }
+
+    function currentSegment() {
+        return segments.find(segment => segment.scope === byId('segmentScope').value
+            && segment.condition === byId('segmentCondition').value);
+    }
+
+    function render() {
+        const segment = currentSegment();
+        updateSummary(segment);
+        updateChart(segment);
+        updateComparison(segment);
+        updateBacktest(segment.backtest);
+        const { quality, period } = segment;
+        byId('predictionQuality').textContent = `${period[0]}〜${period[1]}の落札${quality.sampleCount}件を分析`
+            + `（極端な価格${quality.outlierCount}件を除外）。人気商品は期間全体から間引いて取得します。送料は分かる場合だけ加えています。`;
+    }
+
+    function card(label, value, note, extraClass = '') {
+        const column = element('div', 'col-12 col-sm-6 col-xl-3');
+        const box = element('div', `analysis-card ${extraClass}`.trim());
+        box.append(element('div', 'text-muted small', label), element('div', 'value', value),
+            element('div', 'small text-muted', note));
+        column.append(box);
+        return column;
+    }
+
+    function updateSummary(segment) {
+        const { change, reliability, backtest } = segment;
+        const held = backtest.points.filter(point => point.withinInterval).length;
+        const rangeNote = backtest.windowCount >= 3
+            ? `過去の検証では${backtest.windowCount}回中${held}回、この幅に収まりました`
+            : '検証できる過去のデータが少ないため、目安です';
+        byId('predictionSummary').replaceChildren(
+            card('いまの相場', yen(segment.currentMedian),
+                `多くは${yenRange(segment.typicalRange)}（直近${segment.recentCount}件）`, 'analysis-card-main'),
+            card('30日後の見込み', yenRange(segment.prediction_interval), rangeNote),
+            card('約3か月前との比較', change ? signedPercent(change.percent) : '—',
+                change ? `約3か月前は${yen(change.previousMedian)}` : '比べられる落札が足りません'),
+            card('予想の信頼度', reliability.label, reliability.reason, `reliability-${reliability.level}`)
+        );
+    }
+
+    const DAY = 86400000;
+    const toTime = date => new Date(`${date}T00:00:00`).getTime();
+    const formatDay = time => new Date(time).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' });
+
+    function updateChart(segment) {
         if (!window.Chart) return;
-        const daily = currentData.daily_trends || [];
-        const labels = daily.map(item => item.date);
-        const forecastLabel = labels.length
-            ? new Date(new Date(`${labels[labels.length - 1]}T00:00:00`).getTime() + 30 * 86400000).toISOString().slice(0, 10)
-            : '1ヶ月後';
-        const interval = currentData.prediction_interval || currentData.confidence_interval || [0, 0];
-        const empty = daily.map(() => null);
-        if (predictionChart) predictionChart.destroy();
-        predictionChart = new Chart(document.getElementById('predictionChart').getContext('2d'), {
+        const weeks = segment.weekly_trends;
+        const latest = toTime(segment.period[1]);
+        const future = latest + 30 * DAY;
+        const at = key => weeks.map(week => ({ x: Math.min(toTime(week.date) + 3 * DAY, latest), y: week[key] }));
+        const forecast = value => [{ x: latest, y: segment.currentMedian }, { x: future, y: value }];
+        const [low, high] = segment.prediction_interval;
+        const band = { pointRadius: 0, borderWidth: 0, tension: 0 };
+        const canvas = byId('predictionChart');
+        canvas.setAttribute('aria-label', `週ごとの落札価格の推移。いまの相場は${yen(segment.currentMedian)}、30日後の見込みは${yenRange([low, high])}`);
+        if (chart) chart.destroy();
+        chart = new Chart(canvas.getContext('2d'), {
+            type: 'line',
             data: {
-                labels: [...labels, forecastLabel],
                 datasets: [
-                    {
-                        type: 'line', label: '日次中央値',
-                        data: daily.map(item => item.median).concat([null]),
-                        borderColor: '#0f8a70', backgroundColor: '#0f8a70', pointRadius: 3, tension: 0.2
-                    },
-                    {
-                        type: 'line', label: '14日移動中央値',
-                        data: daily.map(item => item.rollingMedian).concat([null]),
-                        borderColor: '#8a7d6e', pointRadius: 0, borderWidth: 2, tension: 0.25
-                    },
-                    {
-                        type: 'line', label: '予測範囲（上限）',
-                        data: empty.concat([interval[1]]),
-                        borderColor: 'rgba(194,83,44,.3)', backgroundColor: 'rgba(194,83,44,.15)', pointRadius: 0
-                    },
-                    {
-                        type: 'line', label: '予測範囲（下限）',
-                        data: empty.concat([interval[0]]),
-                        borderColor: 'rgba(194,83,44,.3)', backgroundColor: 'rgba(194,83,44,.15)', fill: '-1', pointRadius: 0
-                    },
-                    {
-                        type: 'line', label: '30日後予測',
-                        data: empty.concat([currentData.predicted_price]),
-                        borderColor: '#c2532c', backgroundColor: '#c2532c', pointRadius: 7, borderDash: [6, 4]
-                    }
+                    { ...band, label: '下位25%', data: at('q1') },
+                    { ...band, pointStyle: 'rect', label: '多くの落札価格（中央50%）', data: at('q3'), backgroundColor: 'rgba(47,143,120,.18)', fill: '-1' },
+                    { pointStyle: 'circle', label: '週ごとの中央値', data: at('median'), borderColor: '#2f8f78', backgroundColor: '#2f8f78', pointRadius: 3, tension: 0 },
+                    { ...band, label: '見込み下限', data: forecast(low) },
+                    { ...band, pointStyle: 'rect', label: '30日後の見込み範囲', data: forecast(high), backgroundColor: 'rgba(194,83,44,.2)', fill: '-1' },
+                    { label: '見込みの中心', data: forecast(segment.predicted_price), borderColor: '#c2532c', backgroundColor: '#c2532c', borderDash: [6, 4], pointRadius: [0, 5] }
                 ]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'nearest', axis: 'x', intersect: false },
                 scales: {
-                    y: { beginAtZero: true, title: { display: true, text: '価格 (円)' } },
-                    x: { title: { display: true, text: '落札日' } }
+                    x: { type: 'linear', min: at('median')[0].x - DAY, max: future + DAY, ticks: { callback: formatDay, maxTicksLimit: 8, maxRotation: 0 }, title: { display: true, text: '落札日' } },
+                    y: { ticks: { callback: value => `${value.toLocaleString()}円`, maxTicksLimit: 7 } }
                 },
                 plugins: {
-                    legend: { position: 'top', labels: { filter: item => !item.text.includes('予測範囲') || item.text.includes('上限') } },
-                    tooltip: { mode: 'index', intersect: false, callbacks: { label: context => context.parsed.y == null ? '' : `${context.dataset.label}: ${context.parsed.y.toLocaleString()}円` } }
+                    legend: { position: 'top', labels: { usePointStyle: true, filter: item => !['下位25%', '見込み下限'].includes(item.text) } },
+                    tooltip: {
+                        filter: item => ['週ごとの中央値', '見込みの中心'].includes(item.dataset.label),
+                        callbacks: {
+                            title: items => items.length ? formatDay(items[0].parsed.x) : '',
+                            label: context => {
+                                if (context.dataset.label === '見込みの中心') {
+                                    return context.dataIndex ? `30日後の見込み: ${yenRange([low, high])}` : `いまの相場: ${yen(segment.currentMedian)}`;
+                                }
+                                const week = weeks[context.dataIndex];
+                                return `中央値 ${yen(week.median)}（${yenRange([week.q1, week.q3])}・${week.count}件）`;
+                            }
+                        }
+                    }
                 }
             }
         });
     }
 
-    function updateTable() {
-        const tableBody = document.querySelector('#predictionTable tbody');
-        const interval = currentData.prediction_interval || currentData.confidence_interval || [];
-        const rows = [
-            ['直近14日移動中央値', currentData.moving_average],
-            ['1ヶ月予測', currentData.predicted_price],
-            ['予測範囲下限', interval[0]],
-            ['予測範囲上限', interval[1]]
-        ].filter(([label, value]) => label !== '直近14日移動中央値' || Number.isFinite(Number(value)) && value);
-        tableBody.innerHTML = '';
-        rows.forEach(([label, value]) => {
-            const row = tableBody.insertRow();
-            row.insertCell().textContent = label;
-            row.insertCell().textContent = typeof value === 'number' ? yen(value) : 'N/A';
+    function comparisonRow(segment, label, selected) {
+        const row = element('tr', selected ? 'table-active' : '');
+        const name = element('td');
+        const button = element('button', 'btn btn-link btn-sm p-0 text-start', label);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(selected));
+        button.addEventListener('click', () => selectSegment(segment.scope, segment.condition));
+        name.append(button);
+        row.append(name, element('td', 'text-end', yen(segment.currentMedian)),
+            element('td', 'text-end d-none d-sm-table-cell', yenRange(segment.typicalRange)),
+            element('td', 'text-end', `${segment.quality.sampleCount}件`));
+        return row;
+    }
+
+    function updateComparison(current) {
+        byId('conditionComparison').replaceChildren(...segments
+            .filter(segment => segment.scope === current.scope)
+            .map(segment => comparisonRow(segment, segment.conditionLabel, segment === current)));
+        const scopes = segments.filter(segment => segment.condition === current.condition);
+        byId('scopeComparison').replaceChildren(...scopes
+            .map(segment => comparisonRow(segment, segment.scopeLabel, segment === current)));
+        byId('scopeComparisonPanel').hidden = new Set(segments.map(segment => segment.scope)).size < 2;
+    }
+
+    function updateBacktest(backtest) {
+        byId('backtestSummary').textContent = backtest.available
+            ? `過去${backtest.windowCount}回の検証で、実際の相場とのずれは平均${backtest.mape}%（${yen(backtest.mae)}）。`
+                + `見込み範囲に入ったのは${backtest.points.filter(point => point.withinInterval).length}回でした。`
+            : '';
+        const warning = byId('backtestWarning');
+        warning.textContent = backtest.warning;
+        warning.hidden = !backtest.warning;
+        byId('backtestTableArea').hidden = !backtest.available;
+        byId('backtestRows').replaceChildren(...backtest.points.map(point => {
+            const row = element('tr');
+            row.append(...[point.cutoffDate, yen(point.predictedPrice), yenRange(point.predictedRange),
+                yen(point.actualPrice), `${point.percentageError}%`,
+                point.withinInterval ? '範囲内' : '範囲外'].map(value => element('td', '', value)));
+            return row;
+        }));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        byId('segmentScope').addEventListener('change', () => {
+            fillConditions(byId('segmentCondition').value);
+            render();
         });
-    }
-
-    function card(label, value) {
-        return `<div class="col-6 col-lg-3"><div class="analysis-card">
-            <div class="text-muted small">${label}</div><div class="value">${value}</div></div></div>`;
-    }
-
-    function updateSummary() {
-        const quality = currentData.quality || {};
-        const interval = currentData.prediction_interval || currentData.confidence_interval || [];
-        const trend = quality.trendPercent30Days;
-        document.getElementById('predictionSummary').innerHTML = [
-            card('30日後予測', currentData.predicted_price ? yen(currentData.predicted_price) : '—'),
-            card('予測範囲', interval.length ? `${interval[0].toLocaleString()}～${yen(interval[1])}` : '—'),
-            card('30日トレンド', trend == null ? '—' : `${trend >= 0 ? '+' : ''}${trend}%`),
-            card('分析データ', `${quality.usedCount || 0}/${quality.sampleCount || 0}件`)
-        ].join('');
-        const qualityBox = document.getElementById('predictionQuality');
-        qualityBox.style.display = 'block';
-        qualityBox.textContent = `分析方法: ${quality.method || '—'} / 対象期間: ${quality.lookbackDays || 90}日 / 外れ値候補: ${quality.outlierCount || 0}件`;
-    }
-
-    function updateBacktest() {
-        const backtest = currentData.backtest || {};
-        const status = document.getElementById('backtestStatus');
-        const summary = document.getElementById('backtestSummary');
-        const warning = document.getElementById('backtestWarning');
-        const tableBody = document.querySelector('#backtestTable tbody');
-        warning.textContent = backtest.warning || '';
-        warning.style.display = backtest.warning ? 'block' : 'none';
-        tableBody.innerHTML = '';
-        if (!backtest.available) {
-            status.className = 'badge bg-secondary'; status.textContent = 'データ不足'; summary.innerHTML = ''; return;
-        }
-        status.className = 'badge bg-success'; status.textContent = `${backtest.windowCount}期間を検証`;
-        summary.innerHTML = [
-            card('平均絶対誤差', yen(backtest.mae)), card('平均誤差率', `${backtest.mape}%`),
-            card('方向的中率', `${backtest.directionAccuracy}%`), card('予測範囲内', `${backtest.intervalCoverage}%`)
-        ].join('');
-        (backtest.points || []).forEach(point => {
-            const row = tableBody.insertRow();
-            [point.cutoffDate, point.targetDate, yen(point.predictedPrice), yen(point.actualPrice),
-                `${yen(point.absoluteError)} (${point.percentageError}%)`,
-                point.directionCorrect ? '的中' : '不一致'].forEach(value => { row.insertCell().textContent = value; });
-        });
-    }
+        byId('segmentCondition').addEventListener('change', render);
+    });
 
     // よく使われるキーワードを入力欄に追記するボタンを並べる。
     function loadPopularWords(input) {

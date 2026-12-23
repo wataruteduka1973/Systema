@@ -95,3 +95,52 @@ def test_provider_carries_category_condition_shipping_and_sale_type():
     assert unknown["shippingFee"] is None
     assert unknown["isFixedPrice"] is None
     assert unknown["categoryId"] == ""
+
+
+def _history(total, *, fail_at=None):
+    offsets = []
+
+    def fetch(url, headers, **options):
+        offset = int(parse_qs(urlsplit(url).query)["b"][0])
+        # Only the first page may be retried; the rest must not delay the user.
+        assert options.get("max_retries") == (None if offset == 1 else 1)
+        offsets.append(offset)
+        if offset == fail_at:
+            raise ExternalServiceError("private")
+        return SimpleNamespace(text=f'{{"totalResultsAvailable":{total},"b":{offset}}}')
+
+    provider = YahooMarketplaceProvider(
+        fetch=fetch,
+        extract=lambda html: [{"name": "中古カメラ", "offset": html.rsplit(":", 1)[1][:-1]}],
+        normalize=lambda raw: _normalized_item(raw) | {"auctionId": f"a{int(raw['offset']):09d}"},
+    )
+    return provider.search_closed_history("カメラ"), offsets
+
+
+@pytest.mark.parametrize(
+    ("total", "expected"),
+    [
+        (80, [1]),
+        (250, [1, 101, 201]),
+        (800, [1, 101, 201, 301, 401, 501, 601, 701]),
+        (7101, [1, 1001, 2001, 3001, 4001, 5001, 6001, 7002]),
+    ],
+)
+def test_history_pages_are_spread_over_every_result(total, expected):
+    items, offsets = _history(total)
+    assert offsets == pytest.approx(expected, abs=1)
+    assert len(items) == len(offsets)
+
+
+def test_history_stays_below_the_position_yahoo_refuses():
+    _, offsets = _history(50_000)
+    assert len(offsets) == 8
+    assert offsets[-1] <= 14_000
+
+
+def test_history_keeps_what_it_has_when_a_later_page_fails():
+    items, offsets = _history(800, fail_at=201)
+    assert offsets == [1, 101, 201]
+    assert len(items) == 2
+    with pytest.raises(ExternalServiceError):
+        _history(800, fail_at=1)

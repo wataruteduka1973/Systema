@@ -118,6 +118,9 @@ FEATURE_TESTS = {
     ),
     "prediction": (
         "tests/unit/test_time_series_analysis.py",
+        "tests/unit/test_market_forecast.py",
+        "tests/unit/test_yahoo_marketplace.py",
+        "tests/e2e/test_market_analysis_browser.py",
         "tests/integration/test_api.py",
     ),
     "target-analysis": (
@@ -224,6 +227,7 @@ PATH_FEATURES = {
     "Main/static/JS/SavedSearches.js": "accounts",
     "Main/templates/accounts/profile.html": "accounts",
     "Main/services/time_series_analysis.py": "prediction",
+    "Main/services/market_forecast.py": "prediction",
     "Main/models/watchitem.py": "target-analysis",
     "Main/domain/market_listing.py": "target-analysis",
     "Main/services/market_search.py": "target-analysis",

@@ -3,7 +3,7 @@
 ## Purpose
 
 One page (`/taskle/Deep_Analysis`, header "相場分析") for a keyword's market: owner-scoped saved
-closed-auction data and the 30-day prediction. It replaced the separate 情報分析 and 相場予想 pages,
+closed-auction data and the 30-day forecast (method: `market-prediction.md`). It replaced the separate 情報分析 and 相場予想 pages,
 whose price-trend charts overlapped.
 
 ## Behavior
@@ -16,8 +16,9 @@ whose price-trend charts overlapped.
   keep only the search day, not each auction's end date, so stored data alone cannot draw daily
   trends or a forecast. Adding an end-date column is a possible future change (schema migration;
   old rows would have no date). The fetch only runs on the button, never on keyword selection.
-- The prediction section (daily median, 14-day rolling median, 30-day forecast and interval, and
-  backtest) replaces the former per-update median/IQR chart. `get_market_data` still returns
+- The prediction section shows the current price, the range expected 30 days later, the past move and
+  reliability, with a weekly price chart and comparison tables. Category and condition are switched on
+  the page without another search. The backtest table is folded. This section replaces the former per-update median/IQR chart. `get_market_data` still returns
   `analysis.timeSeries` for API compatibility; the page no longer draws it.
 - After a new-keyword prediction, このキーワードを保存 stores the keyword through
   `update_market_data` (one closed search), switches to the history tab with it selected, and shows
