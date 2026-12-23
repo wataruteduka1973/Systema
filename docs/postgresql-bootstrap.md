@@ -106,7 +106,28 @@ DDLの日本語既定値は、Windows版`psql`のSJIS/UTF-8差異に影響され
 
 ## SQLiteデータの移行
 
-DDL適用とマイグレーション確認が完了した空のPostgreSQLに限り、専用コマンドで既存SQLiteデータを移します。通常移行へ含めるのは、ユーザー、グループ、所有者を確認できる検索実行・検索語・ウォッチ商品、および`SearchRun`に連結された商品です。所有者不明データ、未連結の旧商品、過去のエラーログはSQLiteバックアップだけに保存します。
+すべてのマイグレーションを適用した空のPostgreSQLに限り、専用コマンドで既存SQLiteデータを移します。元のSQLiteと移行先は、どちらも同じバージョンのSystemaで最新のマイグレーションまで適用しておきます。未適用が残っていないことは、それぞれの接続設定で`python manage.py migrate --check`を実行して確認します。
+
+移行するデータ:
+
+- ユーザー、グループ
+- 保存検索、所有者を確認できる検索実行と、その検索結果の商品、検索語
+- 所有者を確認できるウォッチ商品と、その価格履歴・購入判断
+- 仕入れ費用の設定、在庫、出品とその観測履歴、販売実績
+- アラートルール、通知
+
+移行しないデータは、出力時に`excluded`、投入時に`not migrated`として件数を表示します（0件も表示します）。内容はSQLiteバックアップだけに残ります。
+
+| 表示名 | 内容 |
+|---|---|
+| `ownerless_search_runs`、`ownerless_search_words`、`ownerless_watch_items` | 所有者不明のデータ |
+| `ownerless_search_run_items` | 所有者不明の検索実行に属する商品 |
+| `ownerless_watch_price_snapshots`、`ownerless_watch_purchase_decisions`、`ownerless_watch_alert_rules` | 所有者不明のウォッチ商品に属するデータ |
+| `legacy_unlinked_items` | 検索実行に連結されていない旧商品 |
+| `unlinked_inventory_watch_items` | 在庫は移行し、所有者不明のウォッチ商品への参照だけを外した件数 |
+| `error_logs`、`auth_throttles`、`sessions`、`admin_log_entries` | エラーログ、認証試行の制限状態、ログインセッション、管理画面の操作履歴 |
+
+セッションを移行しないため、移行後は全員が再ログインします。
 
 ### 1. SQLiteを停止してバックアップ・出力する
 
@@ -127,9 +148,10 @@ python manage.py export_postgresql_data `
 
 ### 2. 空のPostgreSQLへ原子的に投入する
 
-PostgreSQL環境変数を設定した別のPowerShellで実行します。投入先のユーザー、グループ、Systema 5テーブルのいずれかにデータがある場合、コマンドは処理を拒否します。
+PostgreSQL環境変数を設定した別のPowerShellで実行します。投入先のユーザー、グループ、移行対象のSystemaテーブル、エラーログのいずれかにデータがある場合、コマンドは処理を拒否します。
 
 ```powershell
+python manage.py migrate --check
 python manage.py check_database --require-standard --require-systema
 python manage.py import_postgresql_data "C:\SystemaMigration\systema-data.json"
 ```
@@ -137,12 +159,12 @@ python manage.py import_postgresql_data "C:\SystemaMigration\systema-data.json"
 投入処理は次を1トランザクションで行います。
 
 1. manifestとfixtureのSHA-256を照合
-2. 依存順にユーザー、グループ、検索実行、商品、検索語、ウォッチ商品を投入
+2. 参照先が先になる順に、移行対象の全データを投入
 3. テーブル別件数をmanifestと照合
-4. 所有者不明・二重所有・未連結商品がないことを確認
+4. 所有者不明・二重所有・未連結商品と、別のユーザーのデータへの参照（保存検索、ウォッチ商品、在庫、出品）がないことを確認
 5. PostgreSQLのIDシーケンスを最大IDへ調整
 
-どれかが失敗すると投入全体がロールバックされます。
+どれかが失敗すると投入全体がロールバックされます。以前のバージョンで出力したファイル（`format_version`が1）は投入できないため、出力からやり直してください。
 
 ### 3. 投入後確認
 
@@ -152,7 +174,7 @@ python manage.py check
 python manage.py test
 ```
 
-画面ではログイン、検索履歴、検索結果詳細、検索語履歴、ウォッチリストをユーザーごとに確認します。匿名セッションのデータは所有権を維持して移しますが、古いブラウザーセッションが失われている場合は画面から再参照できないことがあります。
+画面ではログイン、検索履歴、検索結果詳細、検索語履歴、保存検索、ウォッチリスト、在庫・出品、販売実績、アラートルール、通知をユーザーごとに確認します。匿名セッションのデータはセッションキー付きで移しますが、セッション自体は移行しないため、画面からは再参照できません。必要な匿名データは、出力前にログインして引き継いでください。
 
 ## ロールバック
 
