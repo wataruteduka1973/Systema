@@ -36,7 +36,6 @@
   the styles were inline. `footer.css` sets `body`/`main` flex rules, so it loads only with the footer.
 - Reusable page sections live in `templates/partials/` and are added with `{% include %}`; they are
   markup-only like the header and footer.
-- `?embedded=1` pages (market search tabs) render without header and footer; the base handles this.
 - `tests/integration/test_page_layout.py` renders every page and fails on a second document, a missing
   shared asset (including `theme.css`), or a page script that uses `alert()` / `document.write()`.
 

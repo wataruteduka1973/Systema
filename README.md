@@ -8,7 +8,8 @@
 - **統一相場検索**: 落札・現在出品・保存済みデータを1画面で検索。
 - **ターゲット分析**: 現在出品と落札相場を比較し、購入判断・ウォッチリストを管理。
 - **在庫・出品管理**: 購入候補を在庫化し、利益シミュレーションを実施。
-- **アラート・通知**: 価格下落や終了間近などの条件を監視し、アプリ内通知で知らせる。
+- **販売実績分析**: 確定した販売結果を期間・月別・費用内訳で集計。
+- **自動更新・アラート・通知**: 保存した条件とウォッチ商品・出品を定期的に取得し、価格下落や終了間近などをアプリ内通知で知らせる。
 
 ## 📋 主な機能
 
@@ -16,19 +17,19 @@
 |--------|------|------|
 | **統一相場検索** (`/taskle/market-search`) | 落札・現在出品・保存済みデータを1つの検索条件で取得 | 購入・出品戦略の策定 |
 | **ターゲット分析** (`/taskle/Deep_Analysis_now`) | 現在出品と落札中央値を比較し、購入判断とウォッチリストを管理 | お買い得商品の特定 |
-| **相場分析** (`/taskle/Deep_Analysis`) | 保存済み落札データの推移・中央値・四分位範囲を可視化 | 市場トレンドの理解 |
-| **相場予想** (`/taskle/Yahuoku_prediction`) | 直近90日の中央値から30日後の価格を予測し、過去予測の精度を検証 | 落札価格の推測・出品分析 |
-| **出品・在庫管理** (`/taskle/seller-management`) | 購入候補を在庫化し、取得費用・想定利益を計算 | 出品前の採算確認 |
+| **相場分析** (`/taskle/Deep_Analysis`) | 約180日分の落札からいまの相場・価格推移・30日後の見込みを表示し、過去時点での当たり具合も検証。保存済みデータの概要も確認 | 相場の理解・落札価格の見通し |
+| **出品・在庫管理** (`/taskle/seller-management`) | 購入候補を在庫化し、取得費用・想定利益を計算。自分の出品の追跡と販売結果の確定 | 出品前の採算確認・出品の管理 |
+| **販売実績分析** (`/taskle/seller-outcomes`) | 確定した販売結果の売上・費用・利益を集計 | 利益の振り返り |
 | **アラートルール** (`/taskle/alerts`) | 価格下落・終了間近・入札停滞などの条件をオーナー単位で設定 | 見逃し防止 |
 | **通知センター** (`/taskle/notifications`) | アラート・保存検索の結果を1画面で確認 | 対応漏れの防止 |
 | **管理者モニタリング** (`/taskle/developer/`) | staffユーザー向けの読み取り専用ダッシュボード | 稼働状況の把握 |
 
-一部の機能（メルカリ連携によるドメスティック複数市場比較、掘り出し物発見スキャン、商品画像表示）は設計段階で未実装です。詳細は [docs/PROJECT.md](docs/PROJECT.md) と `docs/features/` を参照してください。
+国内の別市場との価格比較（PayPayフリマが候補）と掘り出し物発見スキャンは設計段階で未実装です。商品画像はトップページのおすすめ、ターゲット分析、ウォッチリスト、アラートの通知で表示し、相場検索と出品・在庫管理では未対応です。詳細は [docs/PROJECT.md](docs/PROJECT.md) と `docs/features/` を参照してください。
 
 ## 🛠 技術スタックと設計方針
 
 - **技術**: Python 3.13、Django、PostgreSQL（一時的な確認用にSQLiteも利用可）、Bootstrap、JavaScript
-- **品質管理**: pytest（単体・結合・Playwrightによるブラウザー E2E）、Ruff、Black、mypy。pushとPull RequestごとにGitHub Actionsで検証し、SphinxドキュメントをGitHub Pagesへ公開
+- **品質管理**: pytest（単体・結合・Playwrightによるブラウザー E2E）、Ruff、Black、mypy。`main`へのpushとPull RequestごとにGitHub Actionsで検証し、SphinxドキュメントをGitHub Pagesへ公開
 - **設計**: 保存検索・取得結果・ウォッチリストはユーザー単位で分離。スクレイピング・解析・正規化・保存・分析の責務を分け、HTML解析のテストは保存済みのフィクスチャで行い、実サイトへの大量アクセスは行わない
 - **方針**: 購入・出品の意思決定を支援するツールです。自動入札・自動出品は対象外で、Yahoo!のIDやパスワードは保存しません
 
@@ -99,7 +100,7 @@ CIと同等のカバレッジ計測、および個別ツールの直接実行:
 
 ```powershell
 mypy
-coverage run -m pytest
+coverage run -m pytest -m "not e2e"
 coverage report
 ```
 
@@ -109,11 +110,11 @@ coverage report
 python manage.py check_release
 ```
 
-pytest・Ruff・Black・mypy・SphinxはpushとPull RequestごとにGitHub Actionsでも検証されます。詳細は [docs/testing.md](docs/testing.md) を参照してください。
+pytest・Ruff・Black・mypy・Sphinx・Linuxコンテナの起動は、`main`へのpushとPull RequestごとにGitHub Actionsでも検証されます。詳細は [docs/testing.md](docs/testing.md) を参照してください。
 
 ### ブラウザーE2Eテスト
 
-Playwrightを使った通知・アラート条件画面のE2Eテストは、本番DBに接続せず、SQLiteのテストDBで実行します。Windowsでは次の手順でChromiumを準備します。
+Playwrightを使った主要画面のE2Eテストは、本番DBに接続せず、SQLiteのテストDBで実行します。Windowsでは次の手順でChromiumを準備します。
 
 ```powershell
 python -m pip install -r requirements-dev.txt
@@ -131,16 +132,14 @@ pytest -m e2e -v
 
 E2Eテスト対象:
 - ログイン・初期表示・所有者分離
-- 未読フィルター切り替え
-- 個別通知の既読・未読トグル
-- すべて既読アクション
+- トップページ、相場検索、相場分析、ターゲット分析とウォッチリスト
+- 出品・在庫管理からの販売結果確定、販売実績分析
+- 通知の絞り込みと既読操作、アラート条件、保存検索の取得状況
+- 管理者モニタリング
 - 390px幅でのレスポンシブレイアウト（横スクロールなし）
 - JavaScriptコンソールエラー検出
-- 通知なし時の空状態表示
-- Yahoo! Auctionsへの外部通信がないこと
-- アラート条件の作成・編集・削除、所有者分離、390px幅での表示
 
-Phase 6のアラートを保存済みデータだけで手動評価する場合:
+アラートを保存済みデータだけで手動評価する場合:
 
 ```powershell
 python manage.py run_alerts --evaluate-only
@@ -150,9 +149,9 @@ python manage.py run_alerts --evaluate-only
 - SQLiteテストDB（本番DB接続なし）
 - Chromiumブラウザー
 - 仮想テストサーバー (localhost)
-- 許可ホスト: localhost, 127.0.0.1, cdn.jsdelivr.net, fonts.googleapis.com, fonts.gstatic.com
+- 外部ホスト: 画面が読み込むのはGoogle Fonts（fonts.googleapis.com, fonts.gstatic.com）だけ。Yahoo!オークションへは接続しない
 
-本番環境のブラウザー確認はPhase 9のリリースゲートで行います。
+本番環境での確認項目は [docs/features/release-readiness.md](docs/features/release-readiness.md) を参照してください。
 
 本アプリケーションのドキュメントは以下より閲覧できます
 https://wataruteduka1973.github.io/Systema/
@@ -164,7 +163,7 @@ https://wataruteduka1973.github.io/Systema/
 - [docs/architecture.md](docs/architecture.md): スクレイピング境界を含むアーキテクチャ
 - `docs/features/`: 機能ごとの仕様・所有権・関連ファイル
 - `docs/decisions/`: ADR（設計決定記録）
-- `docs/plans/`: 進行中のロードマップ
+- `docs/plans/`: ロードマップと調査・検証の記録
 
 ## 🤝 貢献
 バグ報告や機能リクエストは [GitHub Issues](https://github.com/wataruteduka1973/Systema/issues) へ。  

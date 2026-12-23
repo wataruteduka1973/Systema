@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Phase 5 gives each authenticated user one place to review actionable Systema events. It covers watch price drops, watches ending within 24 hours, and saved-search success or failure. Alert thresholds, scheduled execution, and email delivery belong to Phase 6 or deployment work.
+Phase 5 gives each authenticated user one place to review actionable Systema events. It covers watch price drops, watches ending within 24 hours or one hour, ended watches, saved-search success or failure, and alert-rule matches. Alert thresholds and scheduled execution are described in `alert-rules.md` and `listing-refresh.md`. Email delivery is not implemented.
 
 ## Behavior and ownership
 
@@ -57,7 +57,7 @@ For E2E browser testing with Playwright (requires pytest-playwright and Chromium
 pytest tests/e2e/test_notifications_browser.py -v
 ```
 
-All 8 tests verify:
+The tests in this file verify:
 1. Login flow and initial notification display with ownership isolation
 2. Unread-only filter toggle
 3. Individual notification read/unread toggle
@@ -71,6 +71,4 @@ All 8 tests verify:
 
 **Console errors**: JavaScript console errors are collected and cause test failure
 
-Copilot reported 8 tests passed against SQLite with Chromium on Windows 11. Independent rerun in this environment is **NOT VERIFIED** because the execution usage limit was reached.
-
-Production migration, scheduler behavior, and email delivery are separate deployment evidence. Browser confirmation in production environment is deferred to Phase 9 release gate.
+GitHub Actions runs them in the `E2E Tests` job. Production browser confirmation belongs to the release checklist (`release-readiness.md`).

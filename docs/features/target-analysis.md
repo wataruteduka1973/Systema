@@ -122,7 +122,7 @@ Watch items registered before image support show "画像なし" until a search r
 
 - `Main/templates/Deep_Analysis_now.html`
 - `Main/static/JS/Deep_Analysis_now.js`
-- `Main/static/JS/MarketComparison.js`
+- `Main/static/JS/MarketComparison.js` (side-by-side comparison; used only on this page)
 - `Main/static/CSS/target-results.css`
 - `Main/views/utils.py` (`complex_market_data_logic`)
 - `Main/services/market_statistics.py`

@@ -65,6 +65,8 @@ computed in `MarketSearch.js` from the rows currently shown, so price/condition 
 - `?keyword=` (from the top page "市場の動き") opens results immediately: in `mode=history` it
   selects the saved keyword and loads it without contacting Yahoo; in other modes it fills the
   keyword and runs one search. The parameter is removed from the URL after use.
+- The former separate pages `/taskle/yahuoku`, `yahuoku_now` and `yahuoku_history` redirect to this screen
+  in `closed`, `current` and `history` mode, so old links keep working.
 - `#closedMarketNote` and `#marketInsights` force `display:none` when `hidden`, because Bootstrap
   `d-flex` otherwise overrides the attribute.
 

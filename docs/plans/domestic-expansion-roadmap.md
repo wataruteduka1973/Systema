@@ -41,7 +41,7 @@ ADR 0005のCore契約（Marketplace/Product/MarketListing/PriceObservation）を
 
 ### D2: 価格差検出MVP
 
-[Domestic Cross-Market](../features/domestic-cross-market.md)に従い、ターゲット分析へメルカリ比較を追加する。
+[Domestic Cross-Market](../features/domestic-cross-market.md)に従い、ターゲット分析へ第2市場（候補はPayPayフリマ）との比較を追加する。
 
 - **開始条件:** D1完了。
 - **完了条件:** 同一キーワードで両市場の中央値・差額・根拠件数が表示され、所有者スコープ・CSRFが既存パターンで検証される。
@@ -57,7 +57,8 @@ ADR 0005のCore契約（Marketplace/Product/MarketListing/PriceObservation）を
 
 [Listing Images](../features/listing-images.md)のPhase Aを実装する。D1〜D3と独立して着手可能。
 
-- **開始条件:** なし、今すぐ着手可能（Mercari接続を待たない）。
+- **開始条件:** なし、今すぐ着手可能（第2市場への接続を待たない）。
+- **状態: 一部実装済み。** トップページのおすすめ、ターゲット分析、ウォッチリスト、通知の候補商品は画像を表示する。相場検索、在庫、出品管理は未対応。
 - **完了条件:** 相場検索・ターゲット分析・在庫・出品管理・通知の各画面でサムネイルが表示され、画像なし/失効時もUIが崩れない。
 
 ### D5: 実績フィードバックループ（Phase 7B前倒し）
@@ -76,9 +77,9 @@ ADR 0005のCore契約（Marketplace/Product/MarketListing/PriceObservation）を
 
 ## 推奨順序
 
-D0・D0bの調査は完了した。D4（画像）は依存関係がなく、現時点で最も着手しやすい実装単位である。D1（PayPayフリマ）は技術検証（静的HTML確認）が先決で、それが通らなければD2・D3もそのままでは着手できない（対象市場を持たないため）。D5はSaleRecordの蓄積を待つ。D6は許可取得後でよい。
+D0・D0bの調査は完了した。D4（画像）は依存関係がなく、一部の画面で実装済みである。D1（PayPayフリマ）は技術検証（静的HTML確認）が先決で、それが通らなければD2・D3もそのままでは着手できない（対象市場を持たないため）。D5はSaleRecordの蓄積を待つ。D6は許可取得後でよい。
 
-**現時点の推奨: D4を先に実装しつつ、D1着手可否を決める技術検証（1回のHTTP GET確認）を並行して行う。**
+**現時点の推奨: D4の残りの画面を必要に応じて進めつつ、D1着手可否を決める技術検証（1回のHTTP GET確認）を並行して行う。**
 
 ## 関連資料
 

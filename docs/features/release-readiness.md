@@ -2,7 +2,7 @@
 
 ## Scope and acceptance
 
-The deployment provider and public URL are not selected; the scheduler is in-app for local use (ADR 0006). Phase 9 first
+The deployment provider and public URL are not selected. The scheduler is in-app for local use (ADR 0006), and a Docker Compose stack for a Linux server exists (ADR 0007). Phase 9 first
 implements portable prerequisites and local verification. Production release is
 NOT complete until the external evidence checklist below is satisfied.
 

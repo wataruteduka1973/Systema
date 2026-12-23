@@ -13,9 +13,11 @@
 | `update_market_data` | POST | 保存済みデータを取り直す |
 | `delete_market_data` | DELETE | 保存済みデータを削除 |
 | `complex_market_data` | GET | 落札相場と現在出品を合わせたターゲット分析 |
-| `prediction_market` | GET | 落札データからの30日後の相場予想とバックテスト |
+| `prediction_market` | GET | いまの相場、30日後の見込み、過去時点での検証 |
 | `get_popular_words` | GET | よく使われる検索語 |
 | `watchlist`, `watchlist/{id}` | GET/POST, PATCH/DELETE | ウォッチリストの一覧・登録・更新・解除 |
+| `watchlist/{id}/snapshots` | GET | ウォッチ商品の価格・入札の履歴と分析 |
+| `api/v1/client-errors` | POST | ブラウザーで起きたエラーの種別だけを記録（ログイン不要） |
 
 ## ログインが必要なAPI（`api/v1/`）
 

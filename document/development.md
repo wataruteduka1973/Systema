@@ -27,7 +27,7 @@ scripts/linux/smoke-test.sh example.com
 
 PostgreSQLのユーザー名とパスワードは、`scripts\Set-SystemaDatabase.ps1` で `.local\database.clixml` に保存できます。パスワードはWindowsのDPAPIでそのユーザー専用に暗号化され、平文では保存しません。保存していない値は起動時に尋ね、接続に成功すると保存するか確認します。`.local` はGitの管理対象外です。
 
-起動したサーバーの中では、アラートのスケジューラーが1時間ごとに `run_alerts` を実行します。止めるときは起動前に `SYSTEMA_ALERT_SCHEDULER=false` を設定します。間隔と1回の上限時間は `SYSTEMA_ALERT_INTERVAL_SECONDS`（既定3600）と `SYSTEMA_ALERT_MAX_RUNTIME_SECONDS`（既定1800）で変えられます。
+起動したサーバーの中では、スケジューラーが1時間ごとに `run_alerts`、10分ごとに `refresh_listings` を実行します。止めるときは起動前に `SYSTEMA_ALERT_SCHEDULER=false` を設定します。間隔と1回の上限時間は `SYSTEMA_ALERT_INTERVAL_SECONDS`（既定3600）と `SYSTEMA_ALERT_MAX_RUNTIME_SECONDS`（既定1800）で変えられます。商品ページの更新は `SYSTEMA_LISTING_REFRESH_INTERVAL_SECONDS`（既定600、0で停止）と `SYSTEMA_LISTING_REFRESH_MAX_PER_RUN`（1回の上限、既定30件）で変えられます。
 
 ## 手動セットアップ
 
@@ -61,7 +61,7 @@ python manage.py verify --full              # ruff・black・mypy・pytest・Dja
 ruff check .
 black --check Main System_Config tests
 mypy
-coverage run -m pytest
+coverage run -m pytest -m "not e2e"
 coverage report
 python manage.py check
 python manage.py makemigrations --check --dry-run
@@ -102,23 +102,23 @@ pytest -m e2e -v
 
 **前提条件**:
 - SQLiteテストDB（`DB_ENGINE=sqlite`で隔離）
-- 外部通信allowlist: localhost, 127.0.0.1, cdn.jsdelivr.net, fonts.googleapis.com, fonts.gstatic.com のみ許可
-- 許可外ホストへのリクエストはテスト失敗（URL/ホスト名をエラー出力）
-- 各テスト方法で独立したユーザー・通知フィクスチャ
+- 画面が読み込む外部ホストはGoogle Fonts（fonts.googleapis.com, fonts.gstatic.com）だけです。通知画面のテストは、それ以外の外部ホストへのリクエストを失敗にします
+- テストごとに独立したユーザー・通知フィクスチャ
 
 GitHub Actionsはヘッドレス実行のみのため、通常のChromiumではなくheadless shellを取得します。
 
 ```bash
-python -m playwright install --with-deps --only-shell
+python -m playwright install --with-deps --only-shell chromium
 ```
 
 ## CIとマージ保護
 
-pushとPull Requestごとに、`.github/workflows/ci.yml`がlint・型検査・テスト・Sphinxビルドを実行します。GitHubの **Settings → Branches → Branch protection rules** で`main`を対象にし、次のRequired status checksを指定してください。
+`main`へのpushとPull Requestごとに、`.github/workflows/ci.yml`がlint・型検査・テスト・E2Eテスト・Linuxコンテナの起動確認・Sphinxビルドを実行します。GitHubの **Settings → Branches → Branch protection rules** で`main`を対象にし、次のRequired status checksを指定してください。
 
 - `Lint and type check`
 - `Tests`
 - `E2E Tests`
+- `Linux container`
 - `Documentation`
 
 このリポジトリ設定を有効にすると、いずれかが失敗したPull Requestはマージできません。

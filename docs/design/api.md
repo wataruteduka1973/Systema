@@ -2,7 +2,7 @@
 
 ## 1. Purpose and Status
 
-本書はSystemaの現行HTTP APIと、`docs/plans/release-feature-roadmap.md`を実現する将来APIを分けて定義する。将来APIは設計であり、未実装である。
+本書はSystemaの現行HTTP APIと、`docs/plans/release-feature-roadmap.md`の計画APIを定義する。2026-12-23時点で6章の多くは実装済みで、未実装の行には「未実装」と明記する。実在するルートの一覧は`Main/urls.py`を正とする。
 
 ## 2. Current API Baseline
 
@@ -17,7 +17,7 @@
 | POST | `update_market_data?keyword=` | 落札データ再取得 | 新しいrunと商品行 |
 | DELETE | `delete_market_data?keyword=` | キーワード単位の落札履歴削除 | 関連runを削除 |
 | GET | `complex_market_data?keyword=` | 落札・現在出品の比較、買い時判定 | closed/current runと商品行 |
-| GET | `prediction_market?keyword=` | 30日予測とバックテスト | prediction run |
+| GET | `prediction_market?keyword=` | いまの相場、30日後の見込み、過去時点の検証（`features/market-prediction.md`） | prediction run |
 | GET | `get_popular_words?top=` | 検索語ランキング | 参照のみ |
 | GET | `watchlist` | 所有者の購入候補一覧 | 参照のみ |
 | POST | `watchlist` | 購入候補登録・再登録時更新 | `WatchItem` |
@@ -32,6 +32,7 @@
 - エラーは`{"error": "message", "code": "machine_code"}`または`{"error": "message"}`で統一されていない。
 - ページングはなく、検索取得数と画面側ページングに依存する。
 - `perform_search`等はGETだが外部アクセスとDB書込みを伴う。
+- 上記のほか、ブラウザーのエラー種別だけを受け取る`POST /taskle/api/v1/client-errors`がある（`features/error-logging.md`）。
 - `GET /taskle/api/v1/notifications`は任意の`category`（`alert`/`failure`/`watch`/`update`）で種類を絞り込む。それ以外の値は400。
 - `RealtimeSearch`は追加で`closedMarket`（本人の最新の成功した保存済み落札検索の`median`/`q1`/`q3`/`count`/`searchedAt`、無ければ`null`）と、各商品の`closedMarketComparison`（`marketComparison`と同じ形・同じ±15%規則で落札中央値と比較、無ければ`null`）を返す。保存データだけを読み、Yahooへ追加アクセスしない。既存の`marketComparison`（出品同士の中央値比較）は変更しない。
 
@@ -75,6 +76,8 @@ A0.0〜4は対象検索経路で実装済み。A0.5/6は設計契約策定済み
 - staff APIは`is_staff`を必須とする。
 
 ### Success envelope
+
+実装状況: 以下の`data`/`meta`形式と構造化エラーは、出品（`seller-listings`）、販売実績、費用設定、仕入れ予算が使用する。保存検索、通知、アラート、在庫の一覧は`{"items": [...]}`、エラーは`{"error": "message"}`を返す。新しいAPIは以下の形式に合わせる。
 
 ```json
 {
@@ -148,9 +151,9 @@ A0.0〜4は対象検索経路で実装済み。A0.5/6は設計契約策定済み
 - `endingWithinMinutes`はcurrent/targetだけで有効。
 - 正規化後の値を`SearchRun.criteria_snapshot`へ保存する。
 
-## 6. Planned v1 Endpoints
+## 6. v1 Endpoints
 
-### 6.1 Search execution and history
+### 6.1 Search execution and history（未実装）
 
 | Method | Path | Purpose |
 |---|---|---|
@@ -190,15 +193,15 @@ Responseはsummary差分、condition composition、新規・消失・継続商�
 
 ### 6.3 Buyer watchlist
 
-Legacy `/taskle/watchlist` endpoints now support Phase 2 decisions, filtering, snapshots, and analysis while the v1 envelope remains planned. Observation refreshes update observed listing fields only and never overwrite note, priority, category, or lifecycle status. History analysis is calculated from snapshots rather than persisted as duplicate derived columns.
+Legacy `/taskle/watchlist` endpoints now support Phase 2 decisions, filtering, snapshots, and analysis while the v1 CRUD endpoints below remain planned. Observation refreshes update observed listing fields only and never overwrite note, priority, category, or lifecycle status. History analysis is calculated from snapshots rather than persisted as duplicate derived columns.
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET/POST | `/api/v1/watch-items` | 購入候補一覧・登録 |
-| GET/PATCH/DELETE | `/api/v1/watch-items/{id}` | 詳細・メモ等更新・解除 |
-| GET | `/api/v1/watch-items/{id}/snapshots` | 価格・入札推移 |
+| GET/POST | `/api/v1/watch-items` | 未実装（現行は`watchlist`）: 購入候補一覧・登録 |
+| GET/PATCH/DELETE | `/api/v1/watch-items/{id}` | 未実装（現行は`watchlist/{id}`）: 詳細・メモ等更新・解除 |
+| GET | `/api/v1/watch-items/{id}/snapshots` | 未実装（現行は`watchlist/{id}/snapshots`）: 価格・入札推移 |
 | POST | `/api/v1/watch-items/{id}/convert-to-inventory` | 購入候補を仕入済み在庫へ変換 |
-| GET/POST | `/api/v1/watch-tags` | 本人のタグ一覧・作成 |
+| GET/POST | `/api/v1/watch-tags` | 未実装: 本人のタグ一覧・作成 |
 
 PATCHで変更できるユーザー項目と、検索更新が変更する観測項目を分離する。検索更新はnote、priority、tags、lifecycleStatusを上書きしない。
 
@@ -216,9 +219,8 @@ Phase 3A implements the inventory endpoints below on the existing v1 path. Phase
 | GET/PATCH/DELETE | `/api/v1/seller-listings/{id}` | 出品詳細・費用/状態更新・削除 |
 | POST | `/api/v1/seller-listings/{id}/refresh` | 公開出品ページを再取得 |
 | GET | `/api/v1/seller-listings/{id}/snapshots` | 価格・入札・見込み利益推移 |
-| POST | `/api/v1/seller-listings/{id}/profit-simulations` | Phase 7予定：保存せず価格・費用シミュレーション |
-| PUT | `/api/v1/seller-listings/{id}/sale` | Phase 7予定：販売実績を確定または修正 |
-| GET | `/api/v1/seller-analytics/summary` | Phase 7予定：期間別売上・利益・販売日数 |
+| POST | `/api/v1/seller-listings/{id}/profit-simulations` | 未実装（Phase 7B）: 保存せず価格・費用シミュレーション |
+| PUT | `/api/v1/seller-listings/{id}/sale` | 販売実績を確定または修正 |
 
 Seller listing create request:
 
@@ -259,7 +261,7 @@ Profit simulation response:
 Phase 3B specifics:
 
 - Actual routes are prefixed by `/taskle`. Lists and snapshots use `page` and `pageSize` (1–100, default 20), returning `data` plus `meta.page/pageSize/total`. Listing filter: `status`. Creation returns 201; update/detail/refresh return 200; delete returns 204.
-- A canonical URL is mandatory on creation; `inventoryItemId` is optional and must belong to the user. Registration does not fetch Yahoo. URL and inventory link cannot be patched; a repeated canonical URL returns 409 without changing costs.
+- A canonical URL is mandatory on creation; `inventoryItemId` is optional and must belong to the user. Registration fetches the public page once after saving; a failed fetch keeps the listing and returns `notice`. URL and inventory link cannot be patched; a repeated canonical URL returns 409 without changing costs.
 - Creation/PATCH accepts `name`, `condition`, `note`, `status`, `acquisitionCost`, `shippingCostEstimate`, `packagingCostEstimate`, `otherCostEstimate`, `feeRate`, `targetProfit`, `marketMedian`, and nullable `predictedSalePrice`. Money is integer yen (0–1 trillion); fee rate is 0–1 with at most five decimal places. Unknown keys are rejected.
 - Responses include `profit`, `priceSource`, `observedStatus`, `remainingSeconds` and `lastCheckedAt`. Current price and bids remain null until observed. `profit` is null until a usable price exists. Manual median 0 means unknown; explicit expected price 0 is a valid loss scenario.
 - Refresh accepts an empty JSON object. 429 includes `Retry-After`; 409 means concurrent modification; 502 separates `listing_parse_failed` from `external_service_unavailable`. Neither failure writes a snapshot or erases prior data.
@@ -273,7 +275,7 @@ Phase 3B specifics:
 
 結果は確定した`SaleRecord`だけを対象とし、販売価格・費用・純利益はサーバー保存済みの実績値から返す。カテゴリ・商品名・仕入れ値・仕入れ送料は販売確定時のスナップショットで、出品・在庫の後変更や削除を反映しない。`expenseBreakdown`のkeyは`acquisition`・`purchaseShipping`・`fee`・`shipping`・`packaging`・`other`。出品削除後の実績は`lowProfitSales[].listingId`が`null`になる。
 
-### 6.6 Seller recommendations (Phase 7B)
+### 6.6 Seller recommendations (Phase 7B、未実装)
 
 | Method | Path | Purpose |
 |---|---|---|
