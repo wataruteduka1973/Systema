@@ -83,6 +83,7 @@ def _assert_single_document(response):
     for tag in ("<!DOCTYPE", "<html", "<head>", "<body", "</body>", "</html>"):
         assert html.count(tag) == 1, (response.request["PATH_INFO"], tag, html.count(tag))
     assert html.count("bootstrap.bundle.min.js") == 1
+    assert html.count("JS/Common.js") == 1
     assert html.count("JS/Feedback.js") == 1
     assert html.count("JS/ClientErrors.js") == 1
     assert html.count("CSS/theme.css") == 1

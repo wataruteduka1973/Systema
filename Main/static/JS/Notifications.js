@@ -12,7 +12,7 @@
     let page = 1;
     let category = '';
     let currentItems = [];
-    const yen = value => (Number.isFinite(Number(value)) && value !== null && value !== '' ? `${Number(value).toLocaleString()}円` : '-');
+    const yen = value => Systema.yen(value, '-');
     const localTime = value => {
         const date = new Date(value);
         return Number.isNaN(date.getTime()) ? '-' : date.toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -53,15 +53,7 @@
         message.textContent = text;
         message.className = `alert ${danger ? 'alert-danger' : 'alert-info'}`;
     };
-    const request = async (url, options = {}) => {
-        const response = await fetch(url, {
-            ...options,
-            headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json', ...(options.headers || {}) }),
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || '通知を更新できませんでした');
-        return data;
-    };
+    const request = (url, options = {}) => Systema.requestJson(url, {...options, fallback: '通知を更新できませんでした'});
     const render = data => {
         currentItems = data.items;
         if (!data.items.length) {

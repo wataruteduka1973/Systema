@@ -198,15 +198,11 @@ function refreshSearchWordDropdown(selectedValue = '') {
         .catch(error => console.error('Error fetching search words:', error));
 }
 
-function formatYen(value) {
-    return Number.isFinite(Number(value)) ? `${Number(value).toLocaleString()}円` : '—';
-}
-
 function renderMarketSummary(summary, conditionMarket) {
     const values = [
         ['商品数', `${summary.count || 0}件`],
-        ['中央値（ジャンク除く）', formatYen(conditionMarket.medianPriceExcludingJunk)],
-        ['多くの落札価格', summary.q1 == null ? '—' : `${summary.q1.toLocaleString()}〜${formatYen(summary.q3)}`],
+        ['中央値（ジャンク除く）', Systema.yen(conditionMarket.medianPriceExcludingJunk)],
+        ['多くの落札価格', summary.q1 == null ? '—' : `${summary.q1.toLocaleString()}〜${Systema.yen(summary.q3)}`],
         ['外れ値候補', `${summary.outlierCount || 0}件`]
     ];
     document.getElementById('marketSummaryCards').innerHTML = values.map(([label, value]) => `
@@ -224,6 +220,6 @@ function renderConditionStats(market) {
     }
     target.innerHTML = `<table class="table table-striped align-middle mb-0">
         <thead><tr><th>商品状態</th><th>件数</th><th>中央値</th></tr></thead>
-        <tbody>${rows.map(row => `<tr><td>${row.label}</td><td>${row.count}件</td><td>${formatYen(row.medianPrice)}</td></tr>`).join('')}</tbody>
+        <tbody>${rows.map(row => `<tr><td>${row.label}</td><td>${row.count}件</td><td>${Systema.yen(row.medianPrice)}</td></tr>`).join('')}</tbody>
     </table>`;
 }
