@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_with_footer.html' %}
 {% load static %}
 
 {% block title %}販売実績分析 | Systema{% endblock %}
@@ -11,14 +11,11 @@
     </style>
 {% endblock %}
 
-{% block body_attrs %} class="bg-light"{% endblock %}
-
 {% block content %}
-    <main class="container py-4 pb-5">
-        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
-            <div><h1 class="h2 mb-1">販売実績分析</h1><p class="text-muted mb-0">確定した販売結果から、売上・費用・純利益を集計します。</p></div>
-            <a class="btn btn-outline-primary" href="{% url 'seller_management' %}">出品・在庫管理へ</a>
-        </div>
+    <main>
+        {% include 'partials/page_header.html' with title="販売実績分析" description="確定した販売結果から、売上・費用・純利益を集計します。" %}
+        <div class="container page-body">
+        <div class="page-actions"><a class="btn btn-outline-secondary btn-sm" href="{% url 'seller_management' %}">出品・在庫管理へ</a></div>
         <form id="outcomePeriodForm" class="card card-body mb-4" aria-label="集計期間">
             <div class="row g-2 align-items-end">
                 <div class="col-sm-4 col-lg-3">
@@ -44,7 +41,7 @@
         <div class="row g-4 mb-4">
             <section class="col-lg-8" aria-labelledby="monthlyHeading">
                 <div class="card h-100"><div class="card-body">
-                    <h2 id="monthlyHeading" class="h4">月別推移</h2>
+                    <h2 id="monthlyHeading" class="h5">月別推移</h2>
                     <p id="monthlyEmpty" class="text-muted mb-0" hidden>この期間の販売結果はありません。</p>
                     <div id="monthlyChartArea">
                         <div class="outcome-chart"><canvas id="monthlyChart" role="img" aria-label="月別の売上と純利益の棒グラフ"></canvas></div>
@@ -57,14 +54,15 @@
             </section>
             <section class="col-lg-4" aria-labelledby="breakdownHeading">
                 <div class="card h-100"><div class="card-body">
-                    <h2 id="breakdownHeading" class="h4">費用の内訳</h2>
+                    <h2 id="breakdownHeading" class="h5">費用の内訳</h2>
                     <ul id="expenseBreakdown" class="list-unstyled mb-2"></ul>
                     <p class="text-muted small mb-0">仕入れ値・仕入れ送料は販売確定時の値です。出品を削除しても販売実績は残ります。</p>
                 </div></div>
             </section>
         </div>
-        <section class="card mb-4" aria-labelledby="categoryHeading"><div class="card-body"><h2 id="categoryHeading" class="h4">カテゴリ別の実績</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>カテゴリ</th><th>販売件数</th><th>売上</th><th>費用</th><th>純利益</th></tr></thead><tbody id="outcomeCategories"></tbody></table></div></div></section>
-        <section class="card" aria-labelledby="lowProfitHeading"><div class="card-body"><h2 id="lowProfitHeading" class="h4">利益が低い販売結果</h2><p class="text-muted">純利益の低い順に最大10件を表示します。</p><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>商品</th><th>カテゴリ</th><th>販売日</th><th>落札額</th><th>費用</th><th>純利益</th></tr></thead><tbody id="outcomeLowProfit"></tbody></table></div></div></section>
+        <section class="card mb-4" aria-labelledby="categoryHeading"><div class="card-body"><h2 id="categoryHeading" class="h5">カテゴリ別の実績</h2><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>カテゴリ</th><th>販売件数</th><th>売上</th><th>費用</th><th>純利益</th></tr></thead><tbody id="outcomeCategories"></tbody></table></div></div></section>
+        <section class="card" aria-labelledby="lowProfitHeading"><div class="card-body"><h2 id="lowProfitHeading" class="h5">利益が低い販売結果</h2><p class="text-muted">純利益の低い順に最大10件を表示します。</p><div class="table-responsive"><table class="table align-middle mb-0"><thead><tr><th>商品</th><th>カテゴリ</th><th>販売日</th><th>落札額</th><th>費用</th><th>純利益</th></tr></thead><tbody id="outcomeLowProfit"></tbody></table></div></div></section>
+        </div>
     </main>
 {% endblock %}
 

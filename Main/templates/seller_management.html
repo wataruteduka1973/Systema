@@ -5,26 +5,17 @@
 
 {% block extra_head %}
     <style>
-        .hero-section { background: linear-gradient(135deg, #1f2937, #374151); color: white; padding: 2.5rem 0; }
-        .inventory-card { border: 0; box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .08); }
         .money-result { font-size: 1.1rem; }
     </style>
 {% endblock %}
 
-{% block body_attrs %} class="bg-light"{% endblock %}
-
 {% block content %}
     <main>
-        <section class="hero-section mb-4">
-            <div class="container">
-                <h1>出品・在庫管理</h1>
-                <p class="lead mb-0">仕入れから出品管理まで。公開出品情報と費用を記録し、見込み利益の推移を確認します。</p>
-            </div>
-        </section>
+        {% include 'partials/page_header.html' with title="出品・在庫管理" description="仕入れから出品管理まで。公開出品情報と費用を記録し、見込み利益の推移を確認します。" %}
 
-        <div class="container mb-5">
+        <div class="container page-body">
             <section class="mb-5" aria-labelledby="sellerHeading">
-                <h2 id="sellerHeading" class="h3">自分の出品</h2>
+                <h2 id="sellerHeading" class="h4">自分の出品</h2>
                 <p class="text-muted">Yahooの商品URLを登録すると、公開情報（商品名・価格・入札・終了日時）を取得します。以後は「公開情報を更新」で取り直します。Yahooへの出品操作・ログイン連携は行いません。利益は見込み値です。</p>
                 <div id="sellerMessage" class="alert d-none" role="status" aria-live="polite"></div>
                 <details class="card card-body mb-3">
@@ -78,7 +69,7 @@
 
             <section aria-labelledby="inventoryHeading">
                 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-                    <div><h2 id="inventoryHeading" class="h3 mb-1">在庫一覧</h2><p class="text-muted mb-0">費用を入力して、出品前の損益分岐価格と見込み利益を確認できます。</p></div>
+                    <div><h2 id="inventoryHeading" class="h4 mb-1">在庫一覧</h2><p class="text-muted mb-0">費用を入力して、出品前の損益分岐価格と見込み利益を確認できます。</p></div>
                     <div><label for="inventoryStatusFilter" class="form-label">状態</label><select id="inventoryStatusFilter" class="form-select" onchange="loadInventory()"><option value="">すべて</option><option value="planned">購入予定</option><option value="acquired">仕入済み</option><option value="preparing">出品準備中</option><option value="listed">出品中</option><option value="sold">販売済み</option><option value="disposed">処分済み</option></select></div>
                 </div>
                 <div id="inventoryEmpty" class="alert alert-secondary">在庫はまだありません。</div>

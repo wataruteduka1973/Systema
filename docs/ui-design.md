@@ -8,8 +8,8 @@
   - Base colours: background `#f7f2ea`, surfaces `#fdfaf6`, borders `#ddd3c5`, text `#362f28`.
   - Accents: coral `#c2532c` for primary and links, teal `#2f8f78` for success, gold `#a9823f` for
     warning, muted red `#b0412e` for danger.
-  - Page heroes (`.hero-section`, `.market-hero`) are a quiet beige band with dark Shippori Mincho
-    headings. The top page hero (`.hero-top`) keeps its own layout.
+  - The page header is a quiet beige band with a centred Shippori Mincho heading. The top page hero
+    (`.hero-top`) keeps its own layout; the guide page keeps its larger `.hero-section`.
   - The top page additionally uses Zen Kaku Gothic New body text (`static/CSS/start-menu.css`).
   - New page styles use the variables or Bootstrap classes, not new hard-coded saturated colours.
     Product photos keep a white backdrop.
@@ -38,6 +38,30 @@
   markup-only like the header and footer.
 - `tests/integration/test_page_layout.py` renders every page and fails on a second document, a missing
   shared asset (including `theme.css`), or a page script that uses `alert()` / `document.write()`.
+
+## Tool Page Structure
+
+Tool pages (市場検索, 相場分析, ターゲット分析, 出品・在庫管理, 販売実績分析, アラート, 通知,
+ユーザーページ, 管理者モニタリング) extend `base_with_footer.html` and share this shape:
+
+```django
+<main>
+    {% include 'partials/page_header.html' with title="…" description="…" %}
+    <div class="container page-body">
+        <div class="page-actions">…</div>  {# optional page-level links and buttons #}
+        …
+    </div>
+</main>
+```
+
+- Width is the Bootstrap `.container`; do not narrow or widen single pages.
+- Sections are `.card` or `.ui-card`: 12px radius, 1px border, no shadow. Summary figures use a card
+  or the tile classes in `theme.css`.
+- Headings: `h1` comes from the header partial; page sections use `.h4`, card titles `.h5`.
+- Switches between views are pills (`.nav-pills`).
+- Buttons: `.btn-primary` for the main action, `.btn-outline-primary` for other actions,
+  `.btn-outline-secondary` for navigation and reset, `.btn-outline-danger` only for destructive ones.
+- Do not set a page background, page font or header style in a page template.
 
 ## Feedback Messages
 
@@ -68,7 +92,7 @@ captures each page below its hero, with the results visible.
 
 - `Main/templates/base.html`, `Main/static/CSS/theme.css`
 - `Main/templates/introduction.html`, `tests/e2e/test_guide_screenshots.py`
-- `Main/templates/base_with_footer.html`
+- `Main/templates/base_with_footer.html`, `Main/templates/partials/page_header.html`
 - `Main/static/JS/Feedback.js`
 - `Main/templates/header.html`
 - `Main/templates/footer.html`

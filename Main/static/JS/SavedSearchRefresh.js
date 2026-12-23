@@ -84,7 +84,7 @@
         });
         toggleWrap.append(toggle, label);
 
-        const runButton = element('button', 'btn btn-sm btn-outline-danger', '今すぐ取得');
+        const runButton = element('button', 'btn btn-sm btn-outline-primary', '今すぐ取得');
         runButton.type = 'button';
         runButton.disabled = !item.isActive;
         if (!item.isActive) runButton.title = '停止中の保存検索は取得できません';

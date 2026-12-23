@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_with_footer.html' %}
 {% load static %}
 
 {% block title %}アラート条件 | Systema{% endblock %}
@@ -15,14 +15,10 @@
     </style>
 {% endblock %}
 
-{% block body_attrs %} class="bg-light"{% endblock %}
-
 {% block content %}
-    <main class="container py-4" style="max-width: 960px">
-        <div class="mb-4">
-            <h1 class="h2 mb-1">アラート条件</h1>
-            <p class="text-muted mb-0">保存検索、ウォッチ商品、出品の判定条件と通知間隔を管理します。</p>
-        </div>
+    <main>
+        {% include 'partials/page_header.html' with title="アラート条件" description="保存検索、ウォッチ商品、出品の判定条件と通知間隔を管理します。" %}
+        <div class="container page-body">
         <section class="card mb-4" aria-labelledby="alertFormHeading">
             <div class="card-body">
                 <h2 id="alertFormHeading" class="h5">条件を追加</h2>
@@ -50,6 +46,7 @@
             <h2 id="alertListHeading" class="h4">登録済みの条件</h2>
             <div id="alertRuleList" class="d-grid gap-3" aria-live="polite"></div>
         </section>
+        </div>
     </main>
     {{ alert_targets|json_script:"alert-target-data" }}
 {% endblock %}
@@ -57,5 +54,5 @@
 {% block scripts %}
     <script src="{% static 'JS/csrf.js' %}?v=20260821-security"></script>
     <script src="{% static 'JS/AlertRules.js' %}?v=20261223-csrf"></script>
-    <script src="{% static 'JS/SavedSearchRefresh.js' %}?v=20261223-csrf"></script>
+    <script src="{% static 'JS/SavedSearchRefresh.js' %}?v=20261223-unified-ui"></script>
 {% endblock %}

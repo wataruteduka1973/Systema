@@ -133,3 +133,29 @@ def test_error_page_renders_through_the_base_template(client):
 
     assert response.status_code == 404
     _assert_single_document(response)
+
+
+TOOL_PAGES = [
+    "market_search",
+    "Deep_Analysis",
+    "Deep_Analysis_now",
+    "developer_dashboard",
+    "seller_management",
+    "seller_outcomes_page",
+    "notifications_page",
+    "alert_rules_page",
+    "profile",
+]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("name", TOOL_PAGES)
+def test_tool_pages_share_the_page_header_and_footer(client, name):
+    user = get_user_model().objects.create_user("layout", password="password", is_staff=True)
+    client.force_login(user)
+
+    html = client.get(reverse(name)).content.decode("utf-8")
+
+    assert html.count('class="page-hero"') == 1
+    assert html.count("<h1>") == 1
+    assert 'class="site-footer' in html

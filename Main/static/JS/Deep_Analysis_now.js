@@ -30,7 +30,7 @@ document.addEventListener("DOMContentLoaded", function () {
             (data.words || []).forEach(word => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'btn btn-outline-danger btn-sm';
+                btn.className = 'btn btn-outline-primary btn-sm';
                 btn.textContent = word;
                 btn.onclick = function () {
                     const searchInput = document.getElementById('search');

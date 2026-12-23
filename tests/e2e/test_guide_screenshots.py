@@ -130,6 +130,7 @@ def _serve_image(route):
 
 def _shoot(page, name: str, start_selector: str) -> None:
     top = page.locator(start_selector).first.bounding_box()["y"] + page.evaluate("window.scrollY")
+    top -= 12
     page.evaluate("y => window.scrollTo(0, y)", top)
     # Transient feedback toasts (e.g. after updates) are not part of the page being shown.
     page.evaluate("document.getElementById('systemaFeedback')?.replaceChildren()")
