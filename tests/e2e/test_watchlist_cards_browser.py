@@ -1,9 +1,11 @@
 """Watchlist cards: table facts, image fallback, editor, history, budget and removal."""
 
 import base64
+from datetime import timedelta
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
 from Main.models.watchitem import WatchItem, WatchPriceSnapshot
@@ -126,3 +128,36 @@ def test_watchlist_cards_show_facts_and_support_every_action(db_for_e2e, live_se
     first.refresh_from_db()
     assert first.lifecycle_status == "skipped"
     assert list(WatchItem.objects.values_list("name", flat=True)) == ["画像ありウォッチ"]
+
+
+def test_ended_watch_shows_its_result_instead_of_a_buy_decision(db_for_e2e, live_server):
+    user = get_user_model().objects.create_user("watch-ended", password="password")
+    ended = _watch(user, "w10000009", "終了したウォッチ", image="")
+    WatchItem.objects.filter(pk=ended.pk).update(
+        lifecycle_status="ended", outcome="sold", ends_at=timezone.now(), remaining_time=""
+    )
+    active = _watch(user, "w10000008", "追跡中のウォッチ", image="")
+    WatchItem.objects.filter(pk=active.pk).update(
+        ends_at=timezone.now() + timedelta(hours=3), refresh_failures=3
+    )
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        try:
+            page.goto(f"{live_server.url}/accounts/login/")
+            page.fill('input[name="username"]', "watch-ended")
+            page.fill('input[name="password"]', "password")
+            page.click('button[type="submit"]')
+            page.goto(f"{live_server.url}/taskle/Deep_Analysis_now")
+            cards = page.locator("#watchlistCards .watch-card")
+            expect(cards).to_have_count(1)
+            expect(cards.first).to_contain_text("終了予定")
+            expect(cards.first).to_contain_text("自動更新が遅れています")
+            page.select_option("#watchStatusFilter", "ended")
+            expect(cards.first).to_contain_text("終了したウォッチ")
+            expect(cards.first.locator(".badge").first).to_have_text("落札")
+            expect(cards.first).to_contain_text("落札価格")
+            expect(cards.first).not_to_contain_text("買い時")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        finally:
+            browser.close()

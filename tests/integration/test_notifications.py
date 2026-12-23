@@ -121,8 +121,26 @@ def test_watch_update_creates_deduplicated_price_and_ending_notifications():
     save_watch_item({**base, "currentPrice": 4000}, owner)
 
     assert Notification.objects.filter(user=user, event_type="watch_price_drop").count() == 1
-    assert Notification.objects.filter(user=user, event_type="watch_ending_soon").count() == 1
+    assert Notification.objects.filter(user=user, event_type="watch_ending_now").count() == 1
     assert Notification.objects.filter(source_id=item.pk).count() == 2
+
+
+def test_ending_within_a_day_notifies_once_before_the_last_hour_notice():
+    user = get_user_model().objects.create_user("notify-ending")
+    owner = RequestOwner(user=user, session_key="")
+    base = {
+        "name": "カメラ",
+        "url": "https://auctions.yahoo.co.jp/jp/auction/notify-ending",
+        "currentPrice": 5000,
+    }
+    save_watch_item(base, owner)
+    for remaining in (7200, 7100, 1800, 1200):
+        save_watch_item({**base, "remainingSeconds": remaining}, owner)
+
+    assert sorted(Notification.objects.values_list("event_type", flat=True)) == [
+        "watch_ending_now",
+        "watch_ending_soon",
+    ]
 
 
 def test_anonymous_watch_does_not_create_notification():

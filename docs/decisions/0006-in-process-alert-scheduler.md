@@ -50,6 +50,15 @@ For the Docker Compose deployment, `manage.py run_alert_scheduler` runs the same
 foreground as a single `scheduler` service, and web workers keep the in-process timer disabled
 (ADR 0007).
 
+## Addendum (2026-12-23): listing page refresh between hourly runs
+
+Hourly runs are too coarse to follow an auction's last hour. The same loop now also runs
+`manage.py refresh_listings` every 10 minutes (`SYSTEMA_LISTING_REFRESH_INTERVAL_SECONDS`, 0 = off)
+as its own child process with a 300-second budget. `run_alerts` keeps its hourly timer and goes
+first when both are due. One thread runs both in turn and both take the same job lock, so a page
+refresh never makes the hourly run skip. The refresh start time is kept in memory only, because
+each listing stores its own last attempt. See `docs/features/listing-refresh.md`.
+
 ## Related Files
 
 - `Main/services/alert_scheduler.py`, `Main/services/job_lock.py`

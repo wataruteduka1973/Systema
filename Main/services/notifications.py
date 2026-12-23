@@ -16,9 +16,12 @@ from Main.models.watchitem import WatchItem, WatchPriceSnapshot
 
 PRICE_DROP = "watch_price_drop"
 ENDING_SOON = "watch_ending_soon"
+ENDING_NOW = "watch_ending_now"
+WATCH_ENDED = "watch_ended"
 SAVED_SEARCH_SUCCEEDED = "saved_search_succeeded"
 SAVED_SEARCH_FAILED = "saved_search_failed"
 ENDING_SOON_SECONDS = 24 * 60 * 60
+ENDING_NOW_SECONDS = 60 * 60
 # Filters for the notification page. Unknown categories are rejected by the API.
 CATEGORIES = {
     "alert": Q(event_type__startswith="alert_"),
@@ -142,7 +145,10 @@ def notify_watch_observation(
             dedupe_key=f"watch-price-drop:{item.pk}:{snapshot.pk}",
             payload={"previousPrice": previous_price, "currentPrice": item.current_price},
         )
-    if remaining_seconds is not None and 0 < remaining_seconds <= ENDING_SOON_SECONDS:
+    if (
+        remaining_seconds is not None
+        and ENDING_NOW_SECONDS < remaining_seconds <= ENDING_SOON_SECONDS
+    ):
         day_bucket = timezone.localdate().isoformat()
         create_notification(
             user=item.user,
@@ -155,6 +161,39 @@ def notify_watch_observation(
             dedupe_key=f"watch-ending-soon:{item.pk}:{day_bucket}",
             payload={"remainingSeconds": remaining_seconds},
         )
+    if remaining_seconds is not None and 0 < remaining_seconds <= ENDING_NOW_SECONDS:
+        create_notification(
+            user=item.user,
+            event_type=ENDING_NOW,
+            title="ウォッチ商品がまもなく終了します",
+            message=f"{item.name}は1時間以内に終了します。現在{item.current_price:,}円です。",
+            target_url=item.url,
+            source_type="watch_item",
+            source_id=item.pk,
+            dedupe_key=f"watch-ending-now:{item.pk}",
+            payload={"remainingSeconds": remaining_seconds, "currentPrice": item.current_price},
+        )
+
+
+def notify_watch_ended(item: WatchItem) -> None:
+    if item.user_id is None:
+        return
+    result = (
+        f"{item.current_price:,}円（入札{item.bidding:,}件）で終了しました。"
+        if item.outcome == "sold"
+        else "入札がないまま終了しました。"
+    )
+    create_notification(
+        user=item.user,
+        event_type=WATCH_ENDED,
+        title="ウォッチ商品が終了しました",
+        message=f"{item.name}は{result}",
+        target_url=item.url,
+        source_type="watch_item",
+        source_id=item.pk,
+        dedupe_key=f"watch-ended:{item.pk}",
+        payload={"finalPrice": item.current_price, "bidding": item.bidding},
+    )
 
 
 def _daily_update_message(payload: dict[str, Any]) -> str:

@@ -52,6 +52,11 @@ create a search run or status notification.
 
 The command is the scheduler boundary.
 
+Watch rules evaluated by this command use the time left now (`ends_at`), not the time left when the
+item was last seen, and skip watches that are already over. `bid_stalled` measures from the first
+snapshot with the current bid count, because automatic refresh stores snapshots minutes to hours
+apart. Watch items and seller listings are fetched by a separate job (`listing-refresh.md`).
+
 ### Refresh interval and status
 
 Each saved search has `refresh_interval_hours` (1, 6 or 24; default 1, so existing searches keep

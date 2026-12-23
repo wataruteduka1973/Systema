@@ -417,6 +417,7 @@ async function removeWatchItem(itemId) {
 }
 
 const LIFECYCLE_LABELS = { active: '追跡中', purchased: '購入済み', skipped: '見送り', ended: '終了', archived: 'アーカイブ' };
+const OUTCOME_LABELS = { sold: '落札', unsold: '入札なしで終了' };
 const PRIORITY_LABELS = { 1: '優先度 通常', 2: '優先度 高', 3: '最優先' };
 
 function renderWatchlist(items) {
@@ -446,7 +447,7 @@ function createWatchCard(item) {
     const tags = document.createElement('div');
     tags.className = 'target-result-tags';
     tags.append(
-        createDecisionBadge(item.buyDecision),
+        item.outcome ? createTag(OUTCOME_LABELS[item.outcome] || '終了', 'bg-secondary') : createDecisionBadge(item.buyDecision),
         createConditionBadge(item),
         createTag(LIFECYCLE_LABELS[item.lifecycleStatus] || item.lifecycleStatus, 'text-bg-light border'),
     );
@@ -472,6 +473,12 @@ function createWatchCard(item) {
     const chip = document.createElement('span');
     chip.className = `target-result-diff ${change < 0 ? 'is-below' : change > 0 ? 'is-above' : 'is-near'}`;
     chip.textContent = change ? `追加時から ${change > 0 ? '+' : '-'}¥${Math.abs(change).toLocaleString()}` : '追加時から変化なし';
+    if (item.outcome === 'sold') {
+        const final = document.createElement('span');
+        final.className = 'target-result-shipping';
+        final.textContent = '落札価格';
+        priceRow.append(final);
+    }
     priceRow.append(price, chip);
 
     const facts = document.createElement('dl');
@@ -486,7 +493,7 @@ function createWatchCard(item) {
     history.classList.add('watch-history-summary');
 
     body.append(tags, name, priceRow, facts, history);
-    if (item.buyDecision && item.buyDecision.reason) {
+    if (!item.outcome && item.buyDecision && item.buyDecision.reason) {
         const reason = document.createElement('p');
         reason.className = 'target-result-reason';
         reason.textContent = item.buyDecision.reason;
@@ -500,8 +507,20 @@ function createWatchCard(item) {
     }
     const checked = document.createElement('p');
     checked.className = 'target-result-reason';
-    checked.textContent = `最終確認 ${formatCheckedAt(item.lastCheckedAt)}${item.remainingTime ? `・確認時の残り ${item.remainingTime}` : ''}`;
+    checked.textContent = `最終確認 ${formatCheckedAt(item.lastCheckedAt)}${item.remainingTime && !item.endsAt ? `・確認時の残り ${item.remainingTime}` : ''}`;
+    if (item.endsAt) {
+        const ends = document.createElement('p');
+        ends.className = 'target-result-reason';
+        ends.textContent = `${new Date(item.endsAt) > new Date() ? '終了予定' : '終了'} ${formatCheckedAt(item.endsAt)}`;
+        body.appendChild(ends);
+    }
     body.appendChild(checked);
+    if (item.refreshFailed && item.lifecycleStatus === 'active') {
+        const failed = document.createElement('p');
+        failed.className = 'target-result-reason text-danger';
+        failed.textContent = '商品ページを取得できず、自動更新が遅れています。商品ページで状態を確認してください。';
+        body.appendChild(failed);
+    }
 
     const editor = document.createElement('details');
     editor.className = 'watch-editor';

@@ -3,25 +3,29 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from urllib.parse import urlparse
 
 from django.db import transaction
 from django.utils import timezone
 
-from Main.domain.auction_time import parse_duration_seconds
+from Main.domain.auction_time import format_remaining_time, parse_duration_seconds
 from Main.domain.buying_opportunity import evaluate_buying_opportunity
 from Main.domain.listing_image import safe_image_url
 from Main.models.watchitem import WatchItem, WatchPriceSnapshot
+from Main.scraping.seller_listing import ListingObservation
 from Main.services.alert_rules import evaluate_watch_alert_rules
-from Main.services.notifications import notify_watch_observation
+from Main.services.notifications import notify_watch_ended, notify_watch_observation
 from Main.services.ownership import RequestOwner, owner_query
 from Main.services.watchlist_analysis import analyze_watch_history
 
 ALLOWED_WATCH_HOSTS = {"auctions.yahoo.co.jp", "paypayfleamarket.yahoo.co.jp"}
 LIFECYCLE_STATUSES = {"active", "purchased", "skipped", "ended", "archived"}
 SNAPSHOT_MIN_INTERVAL = timedelta(minutes=15)
+END_TIME_ROUNDING = timedelta(minutes=2)
+MAX_REMAINING_SECONDS = 400 * 86400  # Fixed-price listings run for about a year.
+REFRESH_FAILURE_NOTICE = 3
 
 
 def list_watch_items(
@@ -75,13 +79,15 @@ def save_watch_item(payload: Mapping[str, Any], owner: RequestOwner) -> tuple[Wa
         "buy_score": decision["score"],
         "buy_reason": decision["reason"],
     }
+    defaults.update(_market_facts(payload))
     # Payloads without an image (older pages, the top page before images) keep the stored one.
     if image_url:
         defaults["primary_image_url"] = image_url
     item, created = WatchItem.objects.select_for_update().get_or_create(
         **owner.model_values,
         url=url,
-        defaults={**defaults, "added_price": price},
+        # An approximate end from the listing card; the first page refresh stores the exact one.
+        defaults={**defaults, "added_price": price, "ends_at": _ends_at(payload)},
     )
     previous_price = item.current_price
     if not created:
@@ -114,10 +120,7 @@ def _buy_decision(
     payload: Mapping[str, Any], price: int, median_price: int, condition: str
 ) -> dict[str, Any]:
     """Judge a listing the same way for searches and for watch registrations from any page."""
-    remaining_seconds = payload.get("remainingSeconds")
-    if remaining_seconds is None:
-        # Market search sends only the display text.
-        remaining_seconds = parse_duration_seconds(payload.get("remainingTime"))
+    remaining_seconds = _remaining(payload)
     evidence = payload.get("marketEvidence")
     return evaluate_buying_opportunity(
         price + (_optional_non_negative_int(payload.get("shippingFee")) or 0) if price else 0,
@@ -127,6 +130,38 @@ def _buy_decision(
         is_fixed_price=payload.get("isFixedPrice"),
         sales_count=evidence.get("count") if isinstance(evidence, Mapping) else None,
     )
+
+
+def _remaining(payload: Mapping[str, Any]) -> Any:
+    remaining_seconds = payload.get("remainingSeconds")
+    if remaining_seconds is None:
+        # Market search sends only the display text.
+        return parse_duration_seconds(payload.get("remainingTime"))
+    return remaining_seconds
+
+
+def _ends_at(payload: Mapping[str, Any]) -> datetime | None:
+    seconds = _remaining(payload)
+    if isinstance(seconds, bool) or not isinstance(seconds, (int, float)):
+        return None
+    if not 0 <= seconds <= MAX_REMAINING_SECONDS:
+        return None
+    return timezone.now() + timedelta(seconds=seconds)
+
+
+def _market_facts(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Decision inputs to keep; pages that do not send one leave the stored value alone."""
+    facts: dict[str, Any] = {}
+    if "shippingFee" in payload:
+        facts["shipping_fee"] = _optional_non_negative_int(payload["shippingFee"])
+    if "isFixedPrice" in payload:
+        fixed = payload["isFixedPrice"]
+        facts["is_fixed_price"] = fixed if isinstance(fixed, bool) else None
+    evidence = payload.get("marketEvidence")
+    if isinstance(evidence, Mapping):
+        count = _optional_non_negative_int(evidence.get("count"))
+        facts["market_sales_count"] = None if count is None else min(count, 1_000_000)
+    return facts
 
 
 def serialize_watch_item(item: WatchItem) -> dict[str, Any]:
@@ -156,6 +191,9 @@ def serialize_watch_item(item: WatchItem) -> dict[str, Any]:
         "priority": item.priority,
         "category": item.category,
         "lifecycleStatus": item.lifecycle_status,
+        "endsAt": item.ends_at.isoformat() if item.ends_at else None,
+        "outcome": item.outcome,
+        "refreshFailed": item.refresh_failures >= REFRESH_FAILURE_NOTICE,
         "endedAt": item.ended_at.isoformat() if item.ended_at else None,
         "archivedAt": item.archived_at.isoformat() if item.archived_at else None,
         "lastPriceChangeAt": (
@@ -197,6 +235,14 @@ def refresh_watched_item(payload: Mapping[str, Any], owner: RequestOwner) -> boo
     item.buy_label = decision["label"]
     item.buy_score = decision["score"]
     item.buy_reason = decision["reason"]
+    for field, value in _market_facts(payload).items():
+        setattr(item, field, value)
+    ends_at = _ends_at(payload)
+    # Search results round to the minute, so a close exact end time from the page is kept.
+    if ends_at and (item.ends_at is None or abs(ends_at - item.ends_at) > END_TIME_ROUNDING):
+        item.ends_at = ends_at
+    item.refresh_attempted_at = timezone.now()
+    item.refresh_failures = 0
     if price_changed:
         item.last_price_change_at = timezone.now()
     item.save()
@@ -215,6 +261,60 @@ def refresh_watched_item(payload: Mapping[str, Any], owner: RequestOwner) -> boo
         remaining_seconds=_optional_non_negative_int(payload.get("remainingSeconds")),
     )
     return True
+
+
+@transaction.atomic
+def apply_watch_observation(item_id: int, observation: ListingObservation) -> None:
+    """Store the item's own page: price, bids, exact end, and the result once it has ended."""
+    item = (
+        WatchItem.objects.select_for_update().filter(pk=item_id, lifecycle_status="active").first()
+    )
+    if item is None:
+        return  # Removed or decided by the user while the page was being fetched.
+    now = timezone.now()
+    ended = observation.status == "ended"
+    remaining = 0 if ended else max(0, int((observation.ends_at - now).total_seconds()))
+    previous_price = item.current_price
+    item.name = observation.name
+    item.current_price = observation.current_price
+    item.bidding = observation.bidding
+    item.ends_at = observation.ends_at
+    item.remaining_time = (
+        "" if ended else format_remaining_time(observation.ends_at.isoformat(), now=now)
+    )
+    item.refresh_attempted_at = now
+    item.refresh_failures = 0
+    if item.current_price != previous_price:
+        item.last_price_change_at = now
+    if ended:
+        item.lifecycle_status = "ended"
+        item.ended_at = min(observation.ends_at, now)
+        item.outcome = "sold" if observation.bidding else "unsold"
+    else:
+        decision = _buy_decision(
+            {
+                "remainingSeconds": remaining,
+                "shippingFee": item.shipping_fee,
+                "isFixedPrice": item.is_fixed_price,
+                "marketEvidence": {"count": item.market_sales_count},
+            },
+            item.current_price,
+            item.market_median,
+            item.condition,
+        )
+        item.buy_status = decision["status"]
+        item.buy_label = decision["label"]
+        item.buy_score = decision["score"]
+        item.buy_reason = decision["reason"]
+    item.save()
+    snapshot = _record_snapshot(item, remaining_seconds=remaining, force=ended)
+    if ended:
+        notify_watch_ended(item)
+        return
+    notify_watch_observation(
+        item, previous_price=previous_price, remaining_seconds=remaining, snapshot=snapshot
+    )
+    evaluate_watch_alert_rules(item, remaining_seconds=remaining)
 
 
 @transaction.atomic

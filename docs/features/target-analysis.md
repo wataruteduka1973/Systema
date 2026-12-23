@@ -67,7 +67,7 @@ One keyword mixes different products (a console and its games), so the overall m
 
 Known limits: broad leaf categories (accessories) still mix products. Market search's 相場比 column
 still uses the overall saved median, because saved rows have no category; changing that needs a
-schema migration. `WatchItem` does not store shipping, so its own alert rules compare the price only.
+schema migration.
 Stored snapshots and watch items keep the old decision until their next refresh.
 
 ## Result cards

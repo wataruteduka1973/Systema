@@ -46,6 +46,8 @@ class SellerListing(models.Model):
     target_profit = models.PositiveBigIntegerField(default=0)
     note = models.TextField(blank=True)
     last_checked_at = models.DateTimeField(null=True, blank=True)
+    refresh_attempted_at = models.DateTimeField(null=True, blank=True)
+    refresh_failures = models.PositiveSmallIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

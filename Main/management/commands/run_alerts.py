@@ -197,12 +197,18 @@ class Command(BaseCommand):
         if options["user_id"]:
             watches = watches.filter(user_id=options["user_id"])
             sellers = sellers.filter(user_id=options["user_id"])
+        now = timezone.now()
         for item in watches.iterator():
             before_unit()
-            latest = item.price_snapshots.first()
+            if item.ends_at is not None and item.ends_at <= now:
+                continue  # Over; refresh_listings records the result.
+            latest = item.price_snapshots.last()
+            remaining = latest.remaining_seconds if latest else None
+            if item.ends_at is not None:
+                remaining = int((item.ends_at - now).total_seconds())
             counts["notifications"] += evaluate_watch_alert_rules(
                 item,
-                remaining_seconds=latest.remaining_seconds if latest else None,
+                remaining_seconds=remaining,
             )
         for seller in sellers.iterator():
             before_unit()

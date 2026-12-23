@@ -193,3 +193,47 @@ def test_server_entrypoint_starts_the_scheduler(settings, fresh_scheduler):
 
     importlib.reload(wsgi)
     assert len(fresh_scheduler) == 1
+
+
+def test_listing_refresh_runs_between_alert_runs(tmp_path):
+    now = [10_000.0]
+    calls = []
+
+    def run(command, timeout, job="scheduled_alert_job"):
+        calls.append((command[2], job))
+        return SUCCEEDED
+
+    config = SchedulerConfig(3600, 1800, listing_interval_seconds=600)
+    scheduler = AlertScheduler(
+        config, state_path=tmp_path / "last-start", run=run, clock=lambda: now[0]
+    )
+    waits = []
+
+    class Stop:
+        def wait(self, seconds):
+            waits.append(seconds)
+            now[0] += seconds
+            return len(waits) > 9
+
+    scheduler._stop = Stop()
+    scheduler.run_forever()
+
+    # Both are due after startup; alerts go first, then page refreshes until the next hour.
+    assert [name for name, _ in calls] == (
+        ["run_alerts"] + ["refresh_listings"] * 6 + ["run_alerts", "refresh_listings"]
+    )
+    assert calls[1] == ("refresh_listings", "scheduled_listing_refresh")
+    assert waits[:3] == [STARTUP_DELAY_SECONDS, 0, 600]
+
+
+def test_listing_refresh_can_be_disabled(tmp_path):
+    assert _scheduler(tmp_path).listing_wait_seconds(first=True) == float("inf")
+
+
+def test_failed_listing_refresh_is_recorded_under_its_own_job():
+    code = "import sys; print('listings_refreshed=1 failed=3 ended=0 deferred=0'); sys.exit(1)"
+    outcome = run_alert_job(_python(code), timeout=30, job=alert_scheduler.LISTING_JOB)
+    assert outcome == FAILED
+    log = ErrorLog.objects.get()
+    assert log.error_code == "scheduled_listing_refresh"
+    assert "failed=3" in log.error_message

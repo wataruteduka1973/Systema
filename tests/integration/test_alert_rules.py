@@ -323,3 +323,46 @@ def test_saved_search_rules_use_the_items_own_market_and_skip_forming_prices(rul
     payload = Notification.objects.get(user=user, event_type__contains="alert").payload
     assert [item["url"] for item in payload["candidates"]] == [f"{base}cheap"]
     assert payload["candidates"][0]["marketMedian"] == 10000
+
+
+@pytest.mark.django_db
+def test_bid_stall_counts_from_the_first_unchanged_snapshot():
+    user = get_user_model().objects.create_user("alerts-stall", password="password")
+    listing = _listing(user)
+    AlertRule.objects.create(
+        user=user, seller_listing=listing, rule_type="bid_stalled", threshold_value=24
+    )
+    now = timezone.now()
+    for hours, bids in ((40, 0), (26, 1), (13, 1), (1, 1)):
+        _seller_snapshot(
+            listing, observed_at=now - timedelta(hours=hours), bids=bids, median=1, profit=1
+        )
+    assert evaluate_seller_alert_rules(listing) == 1
+
+    _seller_snapshot(listing, observed_at=now, bids=2, median=1, profit=1)
+    AlertRule.objects.update(last_triggered_at=None)
+    assert evaluate_seller_alert_rules(listing) == 0
+
+
+@pytest.mark.django_db
+def test_evaluate_only_uses_the_current_time_left_and_skips_ended_watches():
+    user = get_user_model().objects.create_user("alerts-time", password="password")
+    now = timezone.now()
+    for index, ends_at in enumerate((now + timedelta(minutes=30), now - timedelta(minutes=1))):
+        watch = WatchItem.objects.create(
+            user=user,
+            name=f"watch-{index}",
+            url=f"https://auctions.yahoo.co.jp/jp/auction/x{index}2345678",
+            current_price=100,
+            ends_at=ends_at,
+        )
+        # The stored observation is old: 5 hours were left then.
+        WatchPriceSnapshot.objects.create(watch_item=watch, price=100, remaining_seconds=18000)
+        AlertRule.objects.create(
+            user=user, watch_item=watch, rule_type="ending_soon", threshold_value=60
+        )
+
+    call_command("run_alerts", "--evaluate-only", "--user-id", str(user.pk))
+
+    [notification] = Notification.objects.filter(user=user)
+    assert notification.payload["remainingSeconds"] <= 1800

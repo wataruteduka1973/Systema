@@ -369,6 +369,10 @@ profit_margin = estimated_profit / sale_price * 100  (sale_price > 0)
 - reverse可能性を確認し、不可逆ならバックアップ・復元手順を先に用意する
 - legacy ownerless rowsを新機能へ自動帰属させない
 
+## 12.1 Listing refresh columns
+
+`0028_listing_auto_refresh`は列の追加だけで、既存行の変換はない。`WatchItem`に`ends_at`、`outcome`、`shipping_fee`、`is_fixed_price`、`market_sales_count`、`refresh_attempted_at`、`refresh_failures`、`SellerListing`に`refresh_attempted_at`、`refresh_failures`を追加する。既存行の終了日時などはNULL（不明）のままで、次の商品ページ取得で埋まる。逆マイグレーションはこれらの列だけを削除し、価格・入札・ライフサイクルは残る。
+
 ## 13. Required Database Tests
 
 - user/session所有者のunique constraintとclaim処理
