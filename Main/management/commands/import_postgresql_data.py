@@ -51,6 +51,7 @@ class Command(BaseCommand):
             self._reset_sequences()
 
         self.stdout.write(f"imported: {actual}")
+        self.stdout.write(f"not migrated: {manifest.get('excluded')}")
         self.stdout.write(f"ownership anomalies: {anomalies}")
         self.stdout.write(self.style.SUCCESS("PostgreSQL data import completed."))
 
