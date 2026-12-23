@@ -31,6 +31,13 @@ Search closed auctions, current listings, or saved snapshots through one screen.
   `MarketListingObservation` values. Yahoo URL construction, HTTP retrieval, parser coordination,
   and source validation live in `Main/infrastructure/marketplaces/yahoo.py`; the old
   `scrape_data` and `scrape_current_listings` names remain compatibility wrappers.
+- Since 2026-12 Yahoo puts the search keyword in the URL path:
+  `/closedsearch/closedsearch/<keyword>?va=…&b=…&n=100&select=6` and
+  `/search/search/<keyword>/0?tab_ex=commerce&aq=-&f=0:1&b=…&n=100` (`0` = all categories). The
+  old `?p=<keyword>` form answers 301, and the fetcher refuses redirects on purpose, so every
+  search failed with `ExternalServiceError` until the URLs were changed. The keyword is
+  percent-encoded with nothing kept (`/`, `#`, `?`, `%`, `+` included). If searches start failing
+  with that error again, first check whether Yahoo answers the built URL with a redirect.
 
 ## Market summary and next actions
 

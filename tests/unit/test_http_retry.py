@@ -121,3 +121,25 @@ def test_redirect_and_oversize_fail_once_and_close(monkeypatch, sleeps):
     redirect.close.assert_called_once()
     oversize.close.assert_called_once()
     assert sleeps == []
+
+
+def test_logs_never_contain_a_keyword_from_the_url_path(monkeypatch, caplog):
+    keyword_url = "https://auctions.yahoo.co.jp/closedsearch/closedsearch/%E7%A7%98%E5%AF%86?va=x"
+
+    class Response:
+        status_code = 200
+        headers = {}
+        url = keyword_url
+
+        def iter_content(self, chunk_size):
+            yield b"<html></html>"
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(http.requests, "get", lambda *args, **kwargs: Response())
+    with caplog.at_level("INFO"):
+        http.get_with_retry(keyword_url, headers={})
+
+    assert "target=auctions.yahoo.co.jp/closedsearch/closedsearch/[REDACTED]" in caplog.text
+    assert "%E7%A7%98" not in caplog.text and "秘密" not in caplog.text

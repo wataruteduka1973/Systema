@@ -6,7 +6,7 @@ import logging
 import re
 from collections.abc import Callable, Mapping
 from typing import Any, Protocol
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from Main.domain.auction_time import format_remaining_time
 from Main.domain.listing_image import safe_image_url
@@ -32,8 +32,15 @@ Extract = Callable[[str], list[dict[str, Any]]]
 Normalize = Callable[[object], dict[str, Any]]
 
 
-def _build_url(base_url: str, parameters: Mapping[str, object]) -> str:
-    return f"{base_url}?{urlencode(parameters)}"
+CLOSED_SEARCH_URL = "https://auctions.yahoo.co.jp/closedsearch/closedsearch/{keyword}"
+# The trailing segment is the category; 0 searches every category.
+CURRENT_SEARCH_URL = "https://auctions.yahoo.co.jp/search/search/{keyword}/0"
+
+
+def _build_url(base_url: str, keyword: str, parameters: Mapping[str, object]) -> str:
+    """Yahoo puts the keyword in the path (since 2026-12); the old ?p= form now answers 301,
+    which the fetcher refuses. Every character, "/" included, is percent-encoded."""
+    return f"{base_url.format(keyword=quote(keyword, safe=''))}?{urlencode(parameters)}"
 
 
 def _listing_external_id(item: Mapping[str, Any]) -> str:
@@ -77,9 +84,9 @@ class YahooMarketplaceProvider:
         normalized_keyword = normalize_search_keyword(keyword)
         urls = [
             _build_url(
-                "https://auctions.yahoo.co.jp/closedsearch/closedsearch",
+                CLOSED_SEARCH_URL,
+                normalized_keyword,
                 {
-                    "p": normalized_keyword,
                     "va": normalized_keyword,
                     "b": offset,
                     "n": 100,
@@ -94,12 +101,11 @@ class YahooMarketplaceProvider:
         normalized_keyword = normalize_search_keyword(keyword)
         urls = [
             _build_url(
-                "https://auctions.yahoo.co.jp/search/search",
+                CURRENT_SEARCH_URL,
+                normalized_keyword,
                 {
-                    "auccat": "",
                     "tab_ex": "commerce",
                     "aq": "-",
-                    "p": normalized_keyword,
                     "f": "0:1",
                     "b": offset,
                     "n": 100,

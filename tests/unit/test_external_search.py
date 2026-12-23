@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 from django.core.cache import cache
@@ -36,7 +36,7 @@ def test_external_search_rate_limit_returns_retry_window():
     assert captured.value.retry_after == 45
 
 
-def test_scrape_data_encodes_keyword_as_query_parameters(monkeypatch):
+def test_scrape_data_encodes_keyword_in_the_path_and_query(monkeypatch):
     requested_urls = []
 
     def fake_request(url, headers, max_retries=3, timeout=15):
@@ -48,7 +48,8 @@ def test_scrape_data_encodes_keyword_as_query_parameters(monkeypatch):
 
     assert utils.scrape_data("カメラ & レンズ") == []
     query = parse_qs(urlsplit(requested_urls[0]).query)
-    assert query["p"] == ["カメラ & レンズ"]
+    assert unquote(urlsplit(requested_urls[0]).path).endswith("/closedsearch/カメラ & レンズ")
+    assert "p" not in query
     assert query["va"] == ["カメラ & レンズ"]
     assert query["b"] == ["1"]
 

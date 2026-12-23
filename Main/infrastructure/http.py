@@ -47,6 +47,18 @@ def _validate_external_url(url: str) -> None:
         raise ExternalServiceError("許可されていない外部URLです")
 
 
+def _log_target(hostname: str | None, path: str) -> str:
+    """Host and the first two path segments for logs.
+
+    Yahoo search URLs carry the user's keyword in the path after those two segments, and search
+    keywords are never logged, so anything deeper is replaced by a marker.
+    """
+    segments = path.split("/")[1:]
+    shown = "/".join(segments[:2])
+    hidden = "/[REDACTED]" if len(segments) > 2 else ""
+    return f"{hostname}/{shown}{hidden}"
+
+
 def get_with_retry(
     url: str,
     headers: Mapping[str, str],
@@ -62,7 +74,7 @@ def get_with_retry(
     """
     _validate_external_url(url)
     parsed = urlsplit(url)
-    safe_target = f"{parsed.hostname}{parsed.path}"
+    safe_target = _log_target(parsed.hostname, parsed.path)
     started = monotonic()
     for attempt in range(1, max_retries + 1):
         response: requests.Response | None = None
