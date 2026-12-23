@@ -21,16 +21,31 @@
                 <details class="card card-body mb-3">
                     <summary class="fw-bold">出品URLを登録</summary>
                     <form id="sellerCreateForm" class="row g-3 mt-1">
-                        <div class="col-12"><label for="sellerUrl" class="form-label">Yahooオークション商品URL</label><input id="sellerUrl" name="url" type="url" class="form-control" placeholder="https://auctions.yahoo.co.jp/jp/auction/…" required></div>
-                        <div class="col-md-6"><label for="sellerInventory" class="form-label">元の在庫（任意）</label><select id="sellerInventory" name="inventoryItemId" class="form-select"><option value="">紐付けなし</option></select><div class="form-text">在庫を選ぶと商品名と仕入価格をコピーします。</div></div>
-                        <div class="col-md-6"><label for="sellerName" class="form-label">商品名（任意）</label><input id="sellerName" name="name" maxlength="1000" class="form-control" aria-describedby="sellerNameHelp"><div id="sellerNameHelp" class="form-text">登録時に公開ページから商品名を取得します。取得できなかった場合はこの名前を使います。</div></div>
+                        <div class="col-12"><label for="sellerUrl" class="form-label">Yahooオークション商品URL</label><input id="sellerUrl" name="url" type="url"
+                            class="form-control" placeholder="https://auctions.yahoo.co.jp/jp/auction/…" required></div>
+                        <div class="col-md-6"><label for="sellerInventory" class="form-label">元の在庫（任意）</label><select id="sellerInventory"
+                            name="inventoryItemId" class="form-select"><option value="">紐付けなし</option></select><div
+                            class="form-text">在庫を選ぶと商品名と仕入価格をコピーします。</div></div>
+                        <div class="col-md-6"><label for="sellerName" class="form-label">商品名（任意）</label><input id="sellerName" name="name" maxlength="1000"
+                            class="form-control" aria-describedby="sellerNameHelp"><div id="sellerNameHelp"
+                            class="form-text">登録時に公開ページから商品名を取得します。取得できなかった場合はこの名前を使います。</div></div>
                         <div class="col-12"><button class="btn btn-primary" type="submit">出品を登録</button></div>
                     </form>
                 </details>
                 <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
-                    <div><label for="sellerStatus" class="form-label">出品状態</label><select id="sellerStatus" class="form-select"><option value="">すべて</option><option value="draft">登録済み</option><option value="active">出品中</option><option value="ended">終了</option><option value="sold">落札済み</option><option value="cancelled">見送り</option><option value="relist">再出品待ち</option></select></div>
-                    <div><label for="sellerAction" class="form-label">対応内容</label><select id="sellerAction" class="form-select"><option value="">すべて</option><option value="awaiting_sale">販売結果待ち（すべて）</option><option value="sale_likely">落札の可能性あり</option><option value="sale_result_missing">販売結果未入力</option><option value="ending_without_bids">終了間近・入札なし</option><option value="ending_soon">終了間近</option><option value="status_check">終了状態の確認</option><option value="loss_risk">赤字見込み</option><option value="cost_incomplete">費用不足</option><option value="price_missing">想定価格不足</option><option value="needs_refresh">公開情報未取得</option><option value="stale">公開情報が古い</option><option value="target_unmet">目標利益未達</option><option value="bid_stalled">入札停滞</option><option value="sold">販売結果入力済み</option><option value="cancelled">見送り</option><option value="relist">再出品待ち</option><option value="ok">通常</option></select></div>
-                    <div><label for="sellerSort" class="form-label">並び順</label><select id="sellerSort" class="form-select"><option value="priority">対応優先順</option><option value="updated">更新日時順</option></select></div>
+                    <div><label for="sellerStatus" class="form-label">出品状態</label><select id="sellerStatus" class="form-select"><option value="">すべて</option>
+                        <option value="draft">登録済み</option><option value="active">出品中</option><option value="ended">終了</option><option
+                        value="sold">落札済み</option><option value="cancelled">見送り</option><option value="relist">再出品待ち</option></select></div>
+                    <div><label for="sellerAction" class="form-label">対応内容</label><select id="sellerAction" class="form-select"><option value="">すべて</option>
+                        <option value="awaiting_sale">販売結果待ち（すべて）</option><option value="sale_likely">落札の可能性あり</option><option
+                        value="sale_result_missing">販売結果未入力</option><option value="ending_without_bids">終了間近・入札なし</option><option
+                        value="ending_soon">終了間近</option><option value="status_check">終了状態の確認</option><option value="loss_risk">赤字見込み</option><option
+                        value="cost_incomplete">費用不足</option><option value="price_missing">想定価格不足</option><option value="needs_refresh">公開情報未取得</option><option
+                        value="stale">公開情報が古い</option><option value="target_unmet">目標利益未達</option><option value="bid_stalled">入札停滞</option><option
+                        value="sold">販売結果入力済み</option><option value="cancelled">見送り</option><option value="relist">再出品待ち</option><option value="ok">通常</option>
+                        </select></div>
+                    <div><label for="sellerSort" class="form-label">並び順</label><select id="sellerSort" class="form-select"><option
+                        value="priority">対応優先順</option><option value="updated">更新日時順</option></select></div>
                     <button id="sellerReload" type="button" class="btn btn-outline-secondary">一覧を再読込</button>
                 </div>
                 <div id="sellerSummary" class="row g-2 mb-3" aria-label="出品対応状況"></div>
@@ -70,7 +85,10 @@
             <section aria-labelledby="inventoryHeading">
                 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
                     <div><h2 id="inventoryHeading" class="h4 mb-1">在庫一覧</h2><p class="text-muted mb-0">費用を入力して、出品前の損益分岐価格と見込み利益を確認できます。</p></div>
-                    <div><label for="inventoryStatusFilter" class="form-label">状態</label><select id="inventoryStatusFilter" class="form-select" onchange="loadInventory()"><option value="">すべて</option><option value="planned">購入予定</option><option value="acquired">仕入済み</option><option value="preparing">出品準備中</option><option value="listed">出品中</option><option value="sold">販売済み</option><option value="disposed">処分済み</option></select></div>
+                    <div><label for="inventoryStatusFilter" class="form-label">状態</label><select id="inventoryStatusFilter" class="form-select"
+                        onchange="loadInventory()"><option value="">すべて</option><option value="planned">購入予定</option><option value="acquired">仕入済み</option>
+                        <option value="preparing">出品準備中</option><option value="listed">出品中</option><option value="sold">販売済み</option><option
+                        value="disposed">処分済み</option></select></div>
                 </div>
                 <div id="inventoryEmpty" class="alert alert-secondary">在庫はまだありません。</div>
                 <div id="inventoryList" class="row g-3"></div>

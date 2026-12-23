@@ -31,13 +31,24 @@
                 <form id="targetSearchForm" class="row g-2 align-items-end">
                     {% csrf_token %}
                     <div class="col-md-4"><label class="form-label" for="search">検索キーワード</label><input type="text" class="form-control" id="search" name="keyword" maxlength="255" required></div>
-                    <div class="col-md-2"><label class="form-label" for="targetCondition">商品状態</label><select id="targetCondition" name="condition" class="form-select"><option value="">すべて</option><option value="new">新品</option><option value="used">中古</option><option value="junk">ジャンク</option></select></div>
-                    <div class="col-md-2"><label class="form-label" for="targetMinimumPrice">最低価格</label><input id="targetMinimumPrice" name="minimumPrice" type="number" min="0" value="0" class="form-control"></div>
-                    <div class="col-md-2"><label class="form-label" for="targetMaximumPrice">最高価格</label><input id="targetMaximumPrice" name="maximumPrice" type="number" min="0" class="form-control"></div>
-                    <div class="col-md-3"><label class="form-label" for="targetExcludedKeywords">除外語（カンマ区切り）</label><input id="targetExcludedKeywords" name="excludedKeywords" class="form-control"></div>
-                    <div class="col-md-2"><label class="form-label" for="targetEndingWithinMinutes">終了まで（分）</label><input id="targetEndingWithinMinutes" name="endingWithinMinutes" type="number" min="0" class="form-control"></div>
-                    <div class="col-md-2"><label class="form-label" for="targetSortOrder">並び順</label><select id="targetSortOrder" name="sortOrder" class="form-select"><option value="default">標準</option><option value="price-asc">価格が安い順</option><option value="price-desc">価格が高い順</option><option value="bidding-asc">入札が少ない順</option><option value="bidding-desc">入札が多い順</option></select></div>
-                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit" id="button-search"><span class="spinner-border spinner-border-sm me-1" role="status" id="searchSpinner" aria-hidden="true" style="display:none;"></span><span id="searchButtonLabel">検索・分析{% if request.user.is_authenticated %}・自動保存{% endif %}</span></button></div>
+                    <div class="col-md-2"><label class="form-label" for="targetCondition">商品状態</label><select id="targetCondition" name="condition"
+                        class="form-select"><option value="">すべて</option><option value="new">新品</option><option value="used">中古</option><option
+                        value="junk">ジャンク</option></select></div>
+                    <div class="col-md-2"><label class="form-label" for="targetMinimumPrice">最低価格</label><input id="targetMinimumPrice" name="minimumPrice"
+                        type="number" min="0" value="0" class="form-control"></div>
+                    <div class="col-md-2"><label class="form-label" for="targetMaximumPrice">最高価格</label><input id="targetMaximumPrice" name="maximumPrice"
+                        type="number" min="0" class="form-control"></div>
+                    <div class="col-md-3"><label class="form-label" for="targetExcludedKeywords">除外語（カンマ区切り）</label><input id="targetExcludedKeywords"
+                        name="excludedKeywords" class="form-control"></div>
+                    <div class="col-md-2"><label class="form-label" for="targetEndingWithinMinutes">終了まで（分）</label><input id="targetEndingWithinMinutes"
+                        name="endingWithinMinutes" type="number" min="0" class="form-control"></div>
+                    <div class="col-md-2"><label class="form-label" for="targetSortOrder">並び順</label><select id="targetSortOrder" name="sortOrder"
+                        class="form-select"><option value="default">標準</option><option value="price-asc">価格が安い順</option><option
+                        value="price-desc">価格が高い順</option><option value="bidding-asc">入札が少ない順</option><option value="bidding-desc">入札が多い順</option></select>
+                        </div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit" id="button-search"><span
+                        class="spinner-border spinner-border-sm me-1" role="status" id="searchSpinner" aria-hidden="true" style="display:none;"></span><span
+                        id="searchButtonLabel">検索・分析{% if request.user.is_authenticated %}・自動保存{% endif %}</span></button></div>
                 </form>
                 <div id="savedSearchMessage" class="alert d-none mt-3" role="status" aria-live="polite"></div>
                 <div id="popularWordsArea" class="mt-4">
@@ -57,16 +68,28 @@
                         </summary>
                         <form class="saved-search-edit row g-2 align-items-end mt-2">
                             <div class="col-md-3"><label class="form-label">キーワード</label><input name="keyword" class="form-control" maxlength="255" value="{{ item.keyword }}" required></div>
-                            <div class="col-md-2"><label class="form-label">商品状態</label><select name="condition" class="form-select"><option value=""{% if not item.condition %} selected{% endif %}>すべて</option><option value="new"{% if item.condition == 'new' %} selected{% endif %}>新品</option><option value="used"{% if item.condition == 'used' %} selected{% endif %}>中古</option><option value="junk"{% if item.condition == 'junk' %} selected{% endif %}>ジャンク</option></select></div>
+                            <div class="col-md-2"><label class="form-label">商品状態</label><select name="condition" class="form-select"><option
+                                value=""{% if not item.condition %} selected{% endif %}>すべて</option><option value="new"{% if item.condition == 'new' %}
+                                selected{% endif %}>新品</option><option value="used"{% if item.condition == 'used' %} selected{% endif %}>中古</option><option
+                                value="junk"{% if item.condition == 'junk' %} selected{% endif %}>ジャンク</option></select></div>
                             <div class="col-md-2"><label class="form-label">最低価格</label><input name="minimumPrice" type="number" min="0" value="{{ item.minimum_price }}" class="form-control"></div>
-                            <div class="col-md-2"><label class="form-label">最高価格</label><input name="maximumPrice" type="number" min="0" value="{{ item.maximum_price|default_if_none:'' }}" class="form-control"></div>
+                            <div class="col-md-2"><label class="form-label">最高価格</label><input name="maximumPrice" type="number" min="0"
+                                value="{{ item.maximum_price|default_if_none:'' }}" class="form-control"></div>
                             <div class="col-md-3"><label class="form-label">除外語（カンマ区切り）</label><input name="excludedKeywords" value="{{ item.excluded_keywords|join:',' }}" class="form-control"></div>
-                            <div class="col-md-2"><label class="form-label">終了まで（分）</label><input name="endingWithinMinutes" type="number" min="0" value="{{ item.ending_within_minutes|default_if_none:'' }}" class="form-control"></div>
-                            <div class="col-md-2"><label class="form-label">並び順</label><select name="sortOrder" class="form-select"><option value="default"{% if item.sort_order == 'default' %} selected{% endif %}>標準</option><option value="price-asc"{% if item.sort_order == 'price-asc' %} selected{% endif %}>価格が安い順</option><option value="price-desc"{% if item.sort_order == 'price-desc' %} selected{% endif %}>価格が高い順</option><option value="bidding-asc"{% if item.sort_order == 'bidding-asc' %} selected{% endif %}>入札が少ない順</option><option value="bidding-desc"{% if item.sort_order == 'bidding-desc' %} selected{% endif %}>入札が多い順</option></select></div>
-                            <div class="col-md-2 form-check ms-2"><input name="isActive" type="checkbox" class="form-check-input"{% if item.is_active %} checked{% endif %}><label class="form-check-label">有効</label></div>
+                            <div class="col-md-2"><label class="form-label">終了まで（分）</label><input name="endingWithinMinutes" type="number" min="0"
+                                value="{{ item.ending_within_minutes|default_if_none:'' }}" class="form-control"></div>
+                            <div class="col-md-2"><label class="form-label">並び順</label><select name="sortOrder" class="form-select"><option
+                                value="default"{% if item.sort_order == 'default' %} selected{% endif %}>標準</option><option
+                                value="price-asc"{% if item.sort_order == 'price-asc' %} selected{% endif %}>価格が安い順</option><option
+                                value="price-desc"{% if item.sort_order == 'price-desc' %} selected{% endif %}>価格が高い順</option><option
+                                value="bidding-asc"{% if item.sort_order == 'bidding-asc' %} selected{% endif %}>入札が少ない順</option><option
+                                value="bidding-desc"{% if item.sort_order == 'bidding-desc' %} selected{% endif %}>入札が多い順</option></select></div>
+                            <div class="col-md-2 form-check ms-2"><input name="isActive" type="checkbox" class="form-check-input"{% if item.is_active %}
+                                checked{% endif %}><label class="form-check-label">有効</label></div>
                             <div class="col-12 d-flex flex-wrap gap-2 mt-3">
                                 <button class="btn btn-sm btn-outline-primary" type="submit">変更を保存</button>
-                                <button class="btn btn-sm btn-outline-primary saved-search-run" type="button"{% if not item.is_active %} disabled{% endif %}><span class="spinner-border spinner-border-sm d-none me-1" aria-hidden="true"></span>この条件で分析</button>
+                                <button class="btn btn-sm btn-outline-primary saved-search-run" type="button"{% if not item.is_active %}
+                                    disabled{% endif %}><span class="spinner-border spinner-border-sm d-none me-1" aria-hidden="true"></span>この条件で分析</button>
                                 <button class="btn btn-sm btn-outline-danger saved-search-delete" type="button">削除</button>
                             </div>
                         </form>

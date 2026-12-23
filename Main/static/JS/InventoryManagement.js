@@ -116,20 +116,51 @@ function createProfitSimulator(item) {
     summary.textContent = '見込み利益を計算';
     const form = document.createElement('form');
     form.className = 'row g-2 mt-1';
-    form.innerHTML = `<div class="col-sm-2"><label class="form-label" for="profit-${item.id}-sale">想定販売価格</label><input id="profit-${item.id}-sale" name="salePrice" type="number" min="0" class="form-control" required></div><div class="col-sm-2"><label class="form-label" for="profit-${item.id}-shipping">送料</label><input id="profit-${item.id}-shipping" name="shippingCost" type="number" min="0" value="0" class="form-control"></div><div class="col-sm-2"><label class="form-label" for="profit-${item.id}-packaging">梱包費</label><input id="profit-${item.id}-packaging" name="packagingCost" type="number" min="0" value="0" class="form-control"></div><div class="col-sm-2"><label class="form-label" for="profit-${item.id}-other">その他費用</label><input id="profit-${item.id}-other" name="otherCost" type="number" min="0" value="0" class="form-control"></div><div class="col-sm-2"><label class="form-label" for="profit-${item.id}-fee">手数料率</label><input id="profit-${item.id}-fee" name="feeRate" type="number" min="0" max="1" step="0.00001" value="0.10" class="form-control"></div><div class="col-sm-2 d-flex align-items-end"><button class="btn btn-success" type="submit">計算</button></div><div class="col-12 money-result" role="status"></div>`;
+    form.innerHTML = `
+        <div class="col-sm-2"><label class="form-label" for="profit-${item.id}-sale">想定販売価格</label><input id="profit-${item.id}-sale" name="salePrice"
+            type="number" min="0" class="form-control" required></div><div class="col-sm-2"><label class="form-label"
+            for="profit-${item.id}-shipping">送料</label><input id="profit-${item.id}-shipping" name="shippingCost" type="number" min="0" value="0"
+            class="form-control"></div><div class="col-sm-2"><label class="form-label" for="profit-${item.id}-packaging">梱包費</label><input
+            id="profit-${item.id}-packaging" name="packagingCost" type="number" min="0" value="0" class="form-control"></div><div class="col-sm-2"><label
+            class="form-label" for="profit-${item.id}-other">その他費用</label><input id="profit-${item.id}-other" name="otherCost" type="number" min="0" value="0"
+            class="form-control"></div><div class="col-sm-2"><label class="form-label" for="profit-${item.id}-fee">手数料率</label><input id="profit-${item.id}-fee"
+            name="feeRate" type="number" min="0" max="1" step="0.00001" value="0.10" class="form-control"></div><div class="col-sm-2 d-flex align-items-end">
+            <button class="btn btn-success" type="submit">計算</button></div><div class="col-12 money-result" role="status"></div>`;
     if (item.purchaseDecision?.version) {
         const assumptions = item.purchaseDecision.assumptions;
         for (const key of ['salePrice', 'shippingCost', 'packagingCost', 'otherCost', 'feeRate']) {
             form.elements.namedItem(key).value = assumptions[key] ?? '';
         }
-        const wrap = document.createElement('div'); wrap.className = 'col-sm-2';
-        const label = document.createElement('label'); label.className = 'form-label'; label.htmlFor = `profit-${item.id}-purchaseShipping`; label.textContent = '仕入時の送料';
-        const input = document.createElement('input'); input.id = label.htmlFor; input.name = 'purchaseShipping'; input.type = 'number'; input.min = '0'; input.className = 'form-control'; input.value = assumptions.purchaseShipping ?? '';
-        wrap.append(label, input); form.prepend(wrap);
-        const targetWrap = document.createElement('div'); targetWrap.className = 'col-sm-2';
-        const targetLabel = document.createElement('label'); targetLabel.className = 'form-label'; targetLabel.htmlFor = `profit-${item.id}-targetProfit`; targetLabel.textContent = '目標利益';
-        const targetInput = document.createElement('input'); targetInput.id = targetLabel.htmlFor; targetInput.name = 'targetProfit'; targetInput.type = 'number'; targetInput.min = '0'; targetInput.className = 'form-control'; targetInput.value = assumptions.targetProfit ?? '';
-        targetWrap.append(targetLabel, targetInput); form.prepend(targetWrap);
+        const wrap = document.createElement('div');
+        wrap.className = 'col-sm-2';
+        const label = document.createElement('label');
+        label.className = 'form-label';
+        label.htmlFor = `profit-${item.id}-purchaseShipping`;
+        label.textContent = '仕入時の送料';
+        const input = document.createElement('input');
+        input.id = label.htmlFor;
+        input.name = 'purchaseShipping';
+        input.type = 'number';
+        input.min = '0';
+        input.className = 'form-control';
+        input.value = assumptions.purchaseShipping ?? '';
+        wrap.append(label, input);
+        form.prepend(wrap);
+        const targetWrap = document.createElement('div');
+        targetWrap.className = 'col-sm-2';
+        const targetLabel = document.createElement('label');
+        targetLabel.className = 'form-label';
+        targetLabel.htmlFor = `profit-${item.id}-targetProfit`;
+        targetLabel.textContent = '目標利益';
+        const targetInput = document.createElement('input');
+        targetInput.id = targetLabel.htmlFor;
+        targetInput.name = 'targetProfit';
+        targetInput.type = 'number';
+        targetInput.min = '0';
+        targetInput.className = 'form-control';
+        targetInput.value = assumptions.targetProfit ?? '';
+        targetWrap.append(targetLabel, targetInput);
+        form.prepend(targetWrap);
     }
     form.addEventListener('submit', event => simulateProfit(event, item.id));
     details.append(summary, form);
@@ -142,11 +173,18 @@ async function updateInventory(event, itemId) {
     try {
         await Systema.requestJson(`/taskle/api/v1/inventory-items/${itemId}`, {
             method: 'PATCH',
-            body: JSON.stringify({ acquisitionCost: Number(form.elements.acquisitionCost.value), status: form.elements.status.value, category: form.elements.category.value, note: form.elements.note.value }),
+            body: JSON.stringify({
+                acquisitionCost: Number(form.elements.acquisitionCost.value),
+                status: form.elements.status.value,
+                category: form.elements.category.value,
+                note: form.elements.note.value,
+            }),
         });
         showMessage('在庫情報を保存しました。');
         await loadInventory();
-    } catch (error) { showMessage(error.message, true); }
+    } catch (error) {
+        showMessage(error.message, true);
+    }
 }
 
 async function deleteInventory(itemId) {
@@ -155,7 +193,9 @@ async function deleteInventory(itemId) {
         await Systema.requestJson(`/taskle/api/v1/inventory-items/${itemId}`, { method: 'DELETE' });
         showMessage('在庫を削除しました。');
         await loadInventory();
-    } catch (error) { showMessage(error.message, true); }
+    } catch (error) {
+        showMessage(error.message, true);
+    }
 }
 
 async function simulateProfit(event, itemId) {
@@ -164,20 +204,32 @@ async function simulateProfit(event, itemId) {
     const payload = Object.fromEntries(new FormData(form).entries());
     try {
         const result = await Systema.requestJson(`/taskle/api/v1/inventory-items/${itemId}/profit-simulation`, {
-            method: 'POST', body: JSON.stringify(payload),
+            method: 'POST',
+            body: JSON.stringify(payload),
         });
         const data = result.data;
         if (data.status === 'insufficient') {
             form.querySelector('[role="status"]').textContent = '判定材料不足：購入判断の費用・売価・目標利益に不明項目があります。';
             return;
         }
-        form.querySelector('[role="status"]').textContent = `手数料 ${Systema.yen(data.feeEstimate)}／総費用 ${Systema.yen(data.totalCost)}／見込み利益 ${Systema.yen(data.estimatedProfit)}／利益率 ${data.profitMarginPercent ?? 'N/A'}%／損益分岐 ${data.breakEvenPrice == null ? '算出不能' : Systema.yen(data.breakEvenPrice)}`;
-    } catch (error) { showMessage(error.message, true); }
+        form.querySelector('[role="status"]').textContent =
+            `手数料 ${Systema.yen(data.feeEstimate)}／総費用 ${Systema.yen(data.totalCost)}／見込み利益 ${Systema.yen(data.estimatedProfit)}／利益率 ${data.profitMarginPercent ?? 'N/A'}%／損益分岐 ${data.breakEvenPrice == null ? '算出不能' : Systema.yen(data.breakEvenPrice)}`;
+    } catch (error) {
+        showMessage(error.message, true);
+    }
 }
 
 function statusOptions(selected) {
-    return [['planned', '購入予定'], ['acquired', '仕入済み'], ['preparing', '出品準備中'], ['listed', '出品中'], ['sold', '販売済み'], ['disposed', '処分済み']]
-        .map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
+    return [
+        ['planned', '購入予定'],
+        ['acquired', '仕入済み'],
+        ['preparing', '出品準備中'],
+        ['listed', '出品中'],
+        ['sold', '販売済み'],
+        ['disposed', '処分済み'],
+    ]
+        .map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`)
+        .join('');
 }
 
 function showMessage(message, isError = false) {

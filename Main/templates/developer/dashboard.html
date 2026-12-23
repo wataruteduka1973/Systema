@@ -21,16 +21,26 @@
         {% if not filter_form.errors and not aggregate_error %}
         <p class="small text-muted">{{ cutoff|date:'Y-m-d H:i' }} ～ {{ generated_at|date:'Y-m-d H:i' }}（日本時間）・保存されている記録の集計です。削除済み履歴は含みません。</p>
         <section aria-label="検索の稼働状況" class="row g-3 mb-4" id="monitoringSummary">
-            <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">検索成功率</h2><strong class="fs-3">{% if totals.success_rate != None %}{{ totals.success_rate }}%{% else %}—{% endif %}</strong><small>成功 {{ totals.successful }} / 全 {{ totals.total }} 件</small></div></div>
-            <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">平均実行時間</h2><strong class="fs-3">{{ totals.average_ms|floatformat:0|default:'—' }}</strong><small>ms / 計測済み {{ totals.timed }} 件</small></div></div>
-            <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">最大実行時間</h2><strong class="fs-3">{{ totals.maximum_ms|default_if_none:'—' }}</strong><small>ms</small></div></div>
+            <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">検索成功率</h2><strong
+                class="fs-3">{% if totals.success_rate != None %}{{ totals.success_rate }}%{% else %}—{% endif %}</strong><small>成功 {{ totals.successful }} / 全 {{ totals.total }} 件</small>
+                </div></div>
+            <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">平均実行時間</h2><strong
+                class="fs-3">{{ totals.average_ms|floatformat:0|default:'—' }}</strong><small>ms / 計測済み {{ totals.timed }} 件</small></div></div>
+            <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">最大実行時間</h2><strong
+                class="fs-3">{{ totals.maximum_ms|default_if_none:'—' }}</strong><small>ms</small></div></div>
             <div class="col-6 col-lg-3"><div class="card card-body h-100"><h2 class="h6">エラー記録</h2><strong class="fs-3">{{ error_count }}</strong><small>選択中の条件に一致</small></div></div>
         </section>
         <p class="small text-muted">成功率は保存された succeeded の真偽で計算します。結果ゼロでも正常終了なら成功です。実行時間は未計測を除外します。</p>
         <div class="row g-3 mb-4">
-            <section class="col-md-4"><div class="card card-body h-100"><h2 class="h5">失敗分類</h2>{% for row in failures %}<p>{{ row.label }} <strong>{{ row.count }} 件</strong></p>{% empty %}<p>失敗記録はありません。</p>{% endfor %}</div></section>
-            <section class="col-md-4"><div class="card card-body h-100"><h2 class="h5">実行主体</h2>{% for row in actors %}<p>{{ row.label }} <strong>{{ row.count }} 件</strong></p>{% empty %}<p>検索記録はありません。</p>{% endfor %}</div></section>
-            <section class="col-md-4"><div class="card card-body h-100"><h2 class="h5">実行契機</h2>{% for row in triggers %}<p>{{ row.label }} <strong>{{ row.count }} 件</strong></p>{% empty %}<p>検索記録はありません。</p>{% endfor %}</div></section>
+            <section class="col-md-4"><div class="card card-body h-100"><h2
+                class="h5">失敗分類</h2>{% for row in failures %}<p>{{ row.label }} <strong>{{ row.count }} 件</strong>
+                </p>{% empty %}<p>失敗記録はありません。</p>{% endfor %}</div></section>
+            <section class="col-md-4"><div class="card card-body h-100"><h2
+                class="h5">実行主体</h2>{% for row in actors %}<p>{{ row.label }} <strong>{{ row.count }} 件</strong>
+                </p>{% empty %}<p>検索記録はありません。</p>{% endfor %}</div></section>
+            <section class="col-md-4"><div class="card card-body h-100"><h2
+                class="h5">実行契機</h2>{% for row in triggers %}<p>{{ row.label }} <strong>{{ row.count }} 件</strong>
+                </p>{% empty %}<p>検索記録はありません。</p>{% endfor %}</div></section>
         </div>
         <section class="card card-body mb-4" aria-label="過剰検索">
             <h2 class="h5">検索集中の注意</h2>
@@ -38,11 +48,20 @@
             <p class="small text-muted mb-0">件数は SearchRun 単位（複合検索は複数記録）。利用者の特定や自動停止は行いません。所有者なし記録は判定対象外です。</p>
         </section>
         <div class="row g-3 mb-4">
-            <section class="col-lg-5"><div class="card card-body h-100"><h2 class="h5">日次エラー</h2><table class="table"><thead><tr><th scope="col">日付（日本時間）</th><th scope="col">件数</th></tr></thead><tbody>{% for row in daily_errors %}<tr><td>{{ row.day|date:'Y-m-d' }}</td><td>{{ row.count }}</td></tr>{% empty %}<tr><td colspan="2">エラー記録はありません。</td></tr>{% endfor %}</tbody></table></div></section>
-            <section class="col-lg-7"><div class="card card-body h-100"><h2 class="h5">直近エラー（最大20件）</h2><div class="table-responsive"><table class="table"><thead><tr><th scope="col">日時</th><th scope="col">種別</th><th scope="col">レベル</th></tr></thead><tbody>{% for row in recent_errors %}<tr><td>{{ row.timestamp|date:'m-d H:i' }}</td><td>{{ row.kind }}</td><td>{{ row.level }}</td></tr>{% empty %}<tr><td colspan="3">エラー記録はありません。</td></tr>{% endfor %}</tbody></table></div></div></section>
+            <section class="col-lg-5"><div class="card card-body h-100"><h2 class="h5">日次エラー</h2><table class="table"><thead><tr><th scope="col">日付（日本時間）</th>
+                <th scope="col">件数</th></tr></thead><tbody>{% for row in daily_errors %}<tr><td>{{ row.day|date:'Y-m-d' }}</td><td>{{ row.count }}</td>
+                </tr>{% empty %}<tr><td colspan="2">エラー記録はありません。</td></tr>{% endfor %}</tbody></table></div></section>
+            <section class="col-lg-7"><div class="card card-body h-100"><h2 class="h5">直近エラー（最大20件）</h2><div class="table-responsive"><table class="table">
+                <thead><tr><th scope="col">日時</th><th scope="col">種別</th><th scope="col">レベル</th></tr></thead><tbody>{% for row in recent_errors %}<tr>
+                <td>{{ row.timestamp|date:'m-d H:i' }}</td><td>{{ row.kind }}</td><td>{{ row.level }}</td></tr>{% empty %}<tr><td colspan="3">エラー記録はありません。</td>
+                </tr>{% endfor %}</tbody></table></div></div></section>
         </div>
-        <section class="card card-body mb-4"><h2 class="h5">所有者なしデータ（全期間）</h2><p>検索 {{ unowned_runs }} 件 / ウォッチ {{ unowned_watches }} 件 / 商品 {{ unowned_items }} 件</p><p class="small text-muted mb-0">ユーザーとセッションの両方がない記録、または検索記録に紐づかない商品。正常な匿名セッションの記録は除外します。</p></section>
-        <section class="card card-body"><h2 class="h5">DB保存件数（全期間）</h2><p class="small text-muted">Systemaのモデル別件数です。ディスク使用容量ではありません。</p><table class="table"><thead><tr><th scope="col">データ</th><th scope="col">件数</th></tr></thead><tbody>{% for row in inventory %}<tr><td>{{ row.label }}</td><td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></section>
+        <section class="card card-body mb-4"><h2 class="h5">所有者なしデータ（全期間）</h2>
+            <p>検索 {{ unowned_runs }} 件 / ウォッチ {{ unowned_watches }} 件 / 商品 {{ unowned_items }} 件</p><p
+            class="small text-muted mb-0">ユーザーとセッションの両方がない記録、または検索記録に紐づかない商品。正常な匿名セッションの記録は除外します。</p></section>
+        <section class="card card-body"><h2 class="h5">DB保存件数（全期間）</h2><p class="small text-muted">Systemaのモデル別件数です。ディスク使用容量ではありません。</p><table class="table">
+            <thead><tr><th scope="col">データ</th><th scope="col">件数</th></tr></thead><tbody>{% for row in inventory %}<tr><td>{{ row.label }}</td>
+            <td>{{ row.count }}</td></tr>{% endfor %}</tbody></table></section>
         {% endif %}
         </div>
     </main>

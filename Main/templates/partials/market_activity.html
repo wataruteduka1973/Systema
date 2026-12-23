@@ -30,7 +30,8 @@
                     <li>
                         <a href="{% url 'market_search' %}?mode=history&amp;keyword={{ move.keyword|urlencode }}">{{ move.keyword }}</a>
                         <span class="activity-change is-{{ move.direction }}">{% if move.direction == 'up' %}▲ +{% else %}▼ {% endif %}{{ move.change_percent }}%</span>
-                        <span class="activity-meta">落札中央値 {{ move.previous_median|floatformat:"0g" }}円 → {{ move.latest_median|floatformat:"0g" }}円（{{ move.previous_at|date:"n/j" }}→{{ move.latest_at|date:"n/j" }}）</span>
+                        <span
+                            class="activity-meta">落札中央値 {{ move.previous_median|floatformat:"0g" }}円 → {{ move.latest_median|floatformat:"0g" }}円（{{ move.previous_at|date:"n/j" }}→{{ move.latest_at|date:"n/j" }}）</span>
                     </li>
                     {% endfor %}
                 </ul>
