@@ -36,13 +36,20 @@ _ATTRIBUTE_WORDS = {
 }
 
 
-def classify_product_condition(title: object) -> dict[str, Any]:
-    """商品名を主状態と補助属性へ分類する。"""
+def classify_product_condition(title: object, listing_condition: object = None) -> dict[str, Any]:
+    """主状態と補助属性へ分類する。
+
+    出品者が選んだ状態（Yahooの`NEW`/`USED10`〜`USED80`）を商品名より優先する。ただし商品名が
+    ジャンク・故障を示す場合は、状態欄では区別できないためジャンクとする。
+    """
     text = str(title or "").strip()
     normalized = text.casefold().replace("　", " ")
+    listed = _listed_condition(listing_condition)
 
     if any(word in normalized for word in _JUNK_WORDS):
         condition = "junk"
+    elif listed is not None:
+        condition = listed
     elif "未使用に近い" in normalized:
         condition = "used"
     elif any(word in normalized for word in _NEW_WORDS):
@@ -63,9 +70,19 @@ def classify_product_condition(title: object) -> dict[str, Any]:
     }
 
 
+def _listed_condition(value: object) -> str | None:
+    code = str(value or "").strip().upper()
+    if code == "NEW":
+        return "new"
+    return "used" if code.startswith("USED") else None
+
+
 def enrich_market_items(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """既存の商品項目を維持し、コンディション項目を付加する。"""
-    return [dict(item) | classify_product_condition(item.get("name")) for item in items]
+    return [
+        dict(item) | classify_product_condition(item.get("name"), item.get("itemCondition"))
+        for item in items
+    ]
 
 
 def summarize_condition_market(items: Iterable[Mapping[str, Any]]) -> dict[str, Any]:

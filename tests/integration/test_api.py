@@ -454,8 +454,8 @@ class TestAPIUtils:
             utils,
             "scrape_data",
             lambda keyword: [
-                {"name": "落札商品1", "price": 10000},
-                {"name": "落札商品2", "price": 12000},
+                {"name": f"落札商品{index}", "price": price}
+                for index, price in enumerate((9000, 10000, 11000, 12000, 13000))
             ],
         )
         monkeypatch.setattr(utils, "save_to_database", lambda keyword, items, run=None: None)

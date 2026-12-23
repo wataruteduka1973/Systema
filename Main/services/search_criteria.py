@@ -104,7 +104,7 @@ class SearchCriteria:
 
             item_condition = str(item.get("condition") or "")
             if not item_condition:
-                item.update(classify_product_condition(title))
+                item.update(classify_product_condition(title, item.get("itemCondition")))
                 item_condition = str(item["condition"])
             if self.condition is not None and item_condition != self.condition:
                 continue

@@ -10,7 +10,7 @@ from urllib.parse import quote, urlencode
 
 from Main.domain.auction_time import format_remaining_time
 from Main.domain.listing_image import safe_image_url
-from Main.domain.market_listing import MarketListingObservation
+from Main.domain.market_listing import MarketListingObservation, market_facts
 from Main.infrastructure.http import get_with_retry
 from Main.scraping.yahoo import YahooAuctionParser
 from Main.services.exceptions import ExternalServiceError, SearchParseError
@@ -140,6 +140,7 @@ class YahooMarketplaceProvider:
                             time=str(item["time"]),
                             url=str(item["url"]),
                             image_url=safe_image_url(item.get("imageUrl")),
+                            **market_facts(item),
                         )
                     )
             except SearchParseError:

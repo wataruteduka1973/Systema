@@ -119,7 +119,11 @@
                         name: candidate.name, url: candidate.url,
                         currentPrice: candidate.currentPrice, bidding: candidate.bidding || 0,
                         remainingSeconds: candidate.remainingSeconds,
+                        remainingTime: candidate.remainingTime || '',
                         marketMedian: candidate.marketMedian || 0,
+                        marketEvidence: candidate.marketEvidence,
+                        shippingFee: candidate.shippingFee, isFixedPrice: candidate.isFixedPrice,
+                        condition: candidate.condition, conditionLabel: candidate.conditionLabel,
                     }),
                 });
                 showMessage('候補をウォッチへ登録しました。');

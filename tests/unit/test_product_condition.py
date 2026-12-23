@@ -64,3 +64,18 @@ def test_summarize_condition_market_uses_current_price_when_available():
     summary = summarize_condition_market(items)
 
     assert summary["medianPriceExcludingJunk"] == 2000
+
+
+@pytest.mark.parametrize(
+    ("title", "listed", "expected"),
+    [
+        ("カメラ", "NEW", "new"),
+        ("新品同様 カメラ", "USED20", "used"),
+        ("カメラ", "USED80", "used"),
+        ("ジャンク カメラ", "USED60", "junk"),
+        ("新品 カメラ", "", "new"),
+        ("新品 カメラ", "FUTURE_CODE", "new"),
+    ],
+)
+def test_seller_selected_condition_wins_over_the_title(title, listed, expected):
+    assert classify_product_condition(title, listed)["condition"] == expected

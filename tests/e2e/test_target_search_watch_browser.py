@@ -74,7 +74,8 @@ def test_target_search_persists_owned_runs_and_watch_survives_reload(
             results = page.locator("#targetResults")
             expect(results).to_contain_text("中古 ゲーム機 本体 お買い得")
             cheap_card = results.locator(".target-result-card", has_text="お買い得")
-            expect(cheap_card).to_contain_text("かなり買い時")
+            # Two hours left: bids may still rise, so not "かなり買い時".
+            expect(cheap_card).to_contain_text("買い時 (75)")
             expect(cheap_card).to_contain_text("¥12,000")
 
             cheap_card.get_by_role("button", name="ウォッチリストへ追加").click()

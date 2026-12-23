@@ -285,3 +285,41 @@ def test_evaluate_only_command_uses_persisted_state_without_refresh(capsys):
 
     call_command("run_alerts", "--evaluate-only", "--user-id", str(user.pk))
     assert "notifications_created=1" in capsys.readouterr().out
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("rule_type,threshold", [("median_discount", 20), ("within_budget", 0)])
+def test_saved_search_rules_use_the_items_own_market_and_skip_forming_prices(rule_type, threshold):
+    user = get_user_model().objects.create_user("alerts-comparable", password="password")
+    CostSettings.objects.create(
+        user=user,
+        assumptions={
+            "feeRate": "0",
+            "purchaseShipping": 0,
+            "shippingCost": 0,
+            "packagingCost": 0,
+            "otherCost": 0,
+            "targetProfit": 0,
+        },
+    )
+    saved = SavedSearch.objects.create(user=user, name="カメラ", keyword="カメラ")
+    AlertRule.objects.create(
+        user=user, saved_search=saved, rule_type=rule_type, threshold_value=threshold
+    )
+    base = "https://auctions.yahoo.co.jp/jp/auction/"
+    cheap = {**_candidate(f"{base}cheap"), "price": 7000, "marketMedian": 10000}
+    # Cheaper than the overall median (5000), but not for its own category.
+    ordinary = {**_candidate(f"{base}ordinary"), "price": 2000, "marketMedian": 1900}
+    forming = {
+        **_candidate(f"{base}forming"),
+        "price": 1,
+        "marketMedian": 10000,
+        "buyDecision": {"score": 50, "status": "undecided"},
+    }
+    no_sales = {**_candidate(f"{base}none"), "price": 100, "marketMedian": 0}
+
+    evaluate_saved_search_alert_rules(_saved_run(saved, [cheap, ordinary, forming, no_sales]))
+
+    payload = Notification.objects.get(user=user, event_type__contains="alert").payload
+    assert [item["url"] for item in payload["candidates"]] == [f"{base}cheap"]
+    assert payload["candidates"][0]["marketMedian"] == 10000

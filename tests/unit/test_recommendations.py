@@ -137,6 +137,9 @@ def test_card_values_and_watch_payload():
         "remainingTime": "2時間",
         "remainingSeconds": 7200,
         "searchKeyword": "カメラ",
+        "shippingFee": None,
+        "isFixedPrice": False,
+        "marketEvidence": None,
     }
 
 

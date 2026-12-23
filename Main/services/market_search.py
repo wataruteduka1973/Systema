@@ -11,6 +11,7 @@ import numpy as np
 
 from Main.domain.auction_time import format_remaining_time, parse_duration_seconds
 from Main.domain.buying_opportunity import evaluate_buying_opportunity
+from Main.domain.comparable_market import comparable_market, item_total
 from Main.domain.product_condition import enrich_market_items
 from Main.models.searchrun import SearchRun
 from Main.services.exceptions import ExternalServiceError
@@ -25,6 +26,14 @@ from Main.services.search_observability import (
     FAILURE_UNEXPECTED,
     SearchTimer,
     external_failure_code,
+)
+
+MARKET_FACT_KEYS = (
+    "categoryId",
+    "categoryName",
+    "itemCondition",
+    "shippingFee",
+    "isFixedPrice",
 )
 
 
@@ -191,14 +200,26 @@ def execute_target_search(
                     "remainingTime": remaining_time,
                     "remainingSeconds": parse_duration_seconds(remaining_time),
                     "bidding": item.get("bidding", 0),
+                    **{key: item.get(key) for key in MARKET_FACT_KEYS},
                 }
             )
         enriched_items = enrich_market_items(current_items)
-        enriched_items = enrich_items_with_market_comparison(enriched_items, median_price)
+        closed_sales = enrich_market_items(closed_data)
         for item in enriched_items:
-            item["marketMedian"] = median_price
+            market = comparable_market(item, closed_sales)
+            total = item_total(item)
+            item["totalPrice"] = total
+            item["marketMedian"] = market.median
+            item["marketEvidence"] = market.as_evidence()
+            [compared] = enrich_items_with_market_comparison([{"price": total}], market.median)
+            item["marketComparison"] = compared["marketComparison"]
             item["buyDecision"] = evaluate_buying_opportunity(
-                item["price"], item["marketMedian"], item["condition"], item["remainingSeconds"]
+                total,
+                market.median,
+                item["condition"],
+                item["remainingSeconds"],
+                is_fixed_price=item["isFixedPrice"],
+                sales_count=market.count,
             )
             refresh_watch(item, owner)
 
@@ -217,7 +238,12 @@ def execute_target_search(
                     item["remainingSeconds"] if math.isfinite(item["remainingSeconds"]) else None
                 ),
                 "bidding": item["bidding"],
-                "marketMedian": median_price,
+                "shippingFee": item["shippingFee"],
+                "totalPrice": item["totalPrice"],
+                "isFixedPrice": item["isFixedPrice"],
+                "categoryName": item["categoryName"] or "",
+                "marketMedian": item["marketMedian"],
+                "marketEvidence": item["marketEvidence"],
                 "condition": item["condition"],
                 "conditionLabel": item["conditionLabel"],
                 "attributes": item["attributes"],

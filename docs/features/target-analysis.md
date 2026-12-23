@@ -8,6 +8,7 @@ Compare current listings with the closed-auction market and identify buying oppo
 
 - Searches closed and current data for one keyword.
 - Calculates the closed-price median and market statistics.
+- Judges each listing against comparable sales only; see "Comparable market and buy decision".
 - Adds market difference, condition, and buying-decision data to current items.
 - Allows two to four current items to be compared side by side.
 - Owns the Systema watchlist workflow.
@@ -35,6 +36,40 @@ Compare current listings with the closed-auction market and identify buying oppo
   ""). It is additive; existing keys are unchanged. The top page reuses `recommend_items` for its
   recommendation cards (`docs/features/recommendations.md`).
 
+## Comparable market and buy decision
+
+One keyword mixes different products (a console and its games), so the overall median
+(`medianPrice`, unchanged and still shown above the results) is not used to judge a listing.
+
+- **Facts from Yahoo.** The search page's `__NEXT_DATA__` supplies category, seller-selected
+  condition, shipping fee and fixed-price flag. They travel as optional
+  `MarketListingObservation` fields, need no extra request, and stay ""/null when missing
+  (the HTML-card fallback has none).
+- **Condition.** The seller-selected condition wins over title words, except that a title saying
+  junk/broken is always junk. Condition filters in market search use the same rule. Rows loaded
+  from saved history still use title words, because `scraping` does not store the condition.
+- **Comparable sales** (`Main/domain/comparable_market.py`): same leaf category, then the same
+  condition when at least 5 such sales exist, otherwise mixed conditions. Junk sales are excluded.
+  When the category is known it never widens to the whole result, even with no sales: that mixes
+  products again. Without category data the whole result is used.
+- **Shipping.** Listings and sales are compared as price + known shipping (`totalPrice`). Unknown
+  shipping is left out and the card says so. The displayed price stays the listing price.
+- **Few sales.** Under 5 comparable sales the best result is 検討候補; with none it is 判定材料不足.
+- **Auctions** (anything not known to be fixed-price): a current bid is not a purchase price.
+  At or below market it is `undecided` (価格未確定) with more than 24 hours left, or with more than
+  one hour left and a price under 50% of the market. Otherwise, until the last hour, the best result
+  is 買い時 and the reason warns that bidding may raise it. Above market it is 様子見 as before.
+- `undecided` scores 55 (between 検討候補 and 様子見), is never a top-page recommendation, and never
+  matches the 割安率 or 購入上限内 alerts.
+- Each item keeps `marketMedian` (now its comparable median, 0 when there is none) and adds
+  `marketEvidence` (`basis`, `label`, `count`), `shippingFee`, `totalPrice`, `isFixedPrice` and
+  `categoryName`. Watch registration and refresh use the same decision.
+
+Known limits: broad leaf categories (accessories) still mix products. Market search's 相場比 column
+still uses the overall saved median, because saved rows have no category; changing that needs a
+schema migration. `WatchItem` does not store shipping, so its own alert rules compare the price only.
+Stored snapshots and watch items keep the old decision until their next refresh.
+
 ## Result cards
 
 Current listings are shown as image cards (`#targetResults`, `Main/static/CSS/target-results.css`;
@@ -48,7 +83,8 @@ the top-page recommendations reuse the same component) instead of the former tab
 - listing link
 - watch button
 
-It adds the image, the closed-price median and the market difference chip (`相場比 ±N%`). Images
+It adds the image, shipping, the comparable median with its evidence line, and the market
+difference chip (`相場比 ±N%`, hidden while the price is undecided). Images
 follow the server rule (https `*.yimg.jp` only, re-checked in JS). They load with
 `referrerpolicy="no-referrer"` and fall back to "画像なし" when missing or failing.
 
@@ -93,6 +129,7 @@ Watch items registered before image support show "画像なし" until a search r
 - `Main/services/market_search.py`
 - `Main/services/marketplace.py`
 - `Main/domain/buying_opportunity.py`
+- `Main/domain/comparable_market.py`
 - `Main/services/watchlist.py`
 - `Main/services/watchlist_analysis.py`
 - `Main/models/watchitem.py`, `Main/migrations/0023_watch_item_primary_image.py`

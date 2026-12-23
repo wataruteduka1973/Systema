@@ -57,6 +57,45 @@ RESULT = {
 }
 
 
+def test_cards_explain_shipping_evidence_and_forming_prices(db_for_e2e, live_server):
+    judged = {
+        **_item("c10000001", "送料つき商品", image=""),
+        "shippingFee": 1200,
+        "marketEvidence": {"label": "同じカテゴリ・同じ状態", "count": 12},
+    }
+    forming = {
+        **_item("c10000002", "一円スタート商品", image="", price=1, rate=-100.0),
+        "shippingFee": None,
+        "buyDecision": {
+            "status": "undecided",
+            "label": "価格未確定",
+            "score": 55,
+            "reason": "入札で価格が上がる途中のため、まだ買い時を判定できません",
+        },
+    }
+    no_sales = {**_item("c10000003", "比較できない商品", image="", rate=None), "marketMedian": 0}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True)
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        try:
+            page.goto(f"{live_server.url}/taskle/Deep_Analysis_now")
+            page.wait_for_load_state("networkidle")
+            page.evaluate(
+                "result => window.renderTargetAnalysisResult(result)",
+                {**RESULT, "recommend_items": [judged, forming, no_sales]},
+            )
+            cards = page.locator("#targetResults .target-result-card")
+            expect(cards.nth(0)).to_contain_text("＋送料¥1,200")
+            expect(cards.nth(0)).to_contain_text("同じカテゴリ・同じ状態の落札12件")
+            expect(cards.nth(1).locator(".badge").first).to_have_text("価格未確定")
+            expect(cards.nth(1).locator(".target-result-diff")).to_have_count(0)
+            expect(cards.nth(1)).to_contain_text("送料不明")
+            expect(cards.nth(2).locator("dl")).not_to_contain_text("¥0")
+            assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        finally:
+            browser.close()
+
+
 @pytest.mark.parametrize("viewport", [(1280, 900), (390, 844)], ids=["desktop", "phone"])
 def test_result_cards_show_table_facts_and_add_to_watchlist(db_for_e2e, live_server, viewport):
     get_user_model().objects.create_user("target-cards", password="password")
