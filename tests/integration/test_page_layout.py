@@ -146,6 +146,7 @@ TOOL_PAGES = [
     "notifications_page",
     "alert_rules_page",
     "profile",
+    "introduction",
 ]
 
 
@@ -160,3 +161,11 @@ def test_tool_pages_share_the_page_header_and_footer(client, name):
     assert html.count('class="page-hero"') == 1
     assert html.count("<h1>") == 1
     assert 'class="site-footer' in html
+
+
+@pytest.mark.django_db
+def test_content_security_policy_allows_only_self_and_google_fonts(client):
+    policy = client.get(reverse("index")).headers["Content-Security-Policy"]
+
+    hosts = set(re.findall(r"https://[^\s;]+", policy))
+    assert hosts == {"https://fonts.googleapis.com", "https://fonts.gstatic.com"}

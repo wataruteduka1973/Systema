@@ -189,6 +189,8 @@ def test_regenerate_guide_screenshots(db_for_e2e, live_server, monkeypatch):
                 state="attached"
             )
             page.select_option("#searchWordDropdown", label=KEYWORD)
+            # The full-page capture resizes the chart; without this it is caught mid-animation.
+            page.evaluate("Chart.defaults.animation = false")
             page.click("#predictSavedKeyword")
             page.locator("#predictionSummary .analysis-card").first.wait_for()
             page.wait_for_timeout(1500)  # chart animation

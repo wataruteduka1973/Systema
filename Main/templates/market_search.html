@@ -33,17 +33,29 @@
             </div>
             <section class="ui-card p-3 p-md-4 mb-4">
                 <div class="row g-3 align-items-end">
-                    <div class="col-12 col-lg-8" id="keywordSearchGroup"><label class="form-label fw-bold" for="marketKeyword">検索キーワード</label><div class="input-group"><input id="marketKeyword" class="form-control" maxlength="100" placeholder="例: ミラーレスカメラ"><button id="marketSearchButton" class="btn btn-primary" type="button"><span id="marketSearchSpinner" class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>検索</button></div></div>
-                    <div class="col-12 col-lg-8 d-none" id="historySearchGroup"><label class="form-label fw-bold" for="historyKeyword">保存済み検索キーワード</label><select id="historyKeyword" class="form-select"><option value="">選択してください</option></select></div>
-                    <div class="col-12 col-lg-4 d-flex flex-wrap gap-2 d-none" id="historyActions"><button id="historyLoadButton" class="btn btn-primary" type="button">読み込む</button><button id="historyUpdateButton" class="btn btn-outline-primary" type="button">再取得</button><button id="historyDeleteButton" class="btn btn-outline-danger" type="button">削除</button></div>
+                    <div class="col-12 col-lg-8" id="keywordSearchGroup"><label class="form-label fw-bold" for="marketKeyword">検索キーワード</label><div
+                        class="input-group"><input id="marketKeyword" class="form-control" maxlength="100" placeholder="例: ミラーレスカメラ"><button
+                        id="marketSearchButton" class="btn btn-primary" type="button"><span id="marketSearchSpinner"
+                        class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>検索</button></div></div>
+                    <div class="col-12 col-lg-8 d-none" id="historySearchGroup"><label class="form-label fw-bold"
+                        for="historyKeyword">保存済み検索キーワード</label><select id="historyKeyword" class="form-select"><option value="">選択してください</option></select>
+                        </div>
+                    <div class="col-12 col-lg-4 d-flex flex-wrap gap-2 d-none" id="historyActions"><button id="historyLoadButton" class="btn btn-primary"
+                        type="button">読み込む</button><button id="historyUpdateButton" class="btn btn-outline-primary" type="button">再取得</button><button
+                        id="historyDeleteButton" class="btn btn-outline-danger" type="button">削除</button></div>
                 </div>
                 <div id="popularWords" class="d-flex flex-wrap gap-2 mt-3" aria-label="よく使われるキーワード"></div><div id="marketMessage" class="alert d-none mt-3 mb-0" role="status" aria-live="polite"></div>
             </section>
             <section class="ui-card p-3 p-md-4 mb-4"><h2 class="h5 mb-3">絞り込み</h2><div class="row g-3 align-items-end">
                 <div class="col-6 col-md-3"><label class="form-label" for="minimumPrice">最低価格</label><input id="minimumPrice" type="number" min="0" value="0" class="form-control"></div>
                 <div class="col-6 col-md-3"><label class="form-label" for="maximumPrice">最高価格</label><input id="maximumPrice" type="number" min="0" class="form-control" placeholder="上限なし"></div>
-                <div class="col-6 col-md-3"><label class="form-label" for="conditionFilter">商品状態</label><select id="conditionFilter" class="form-select"><option value="">すべて</option><option value="new">新品・未使用</option><option value="used">中古・動作品</option><option value="junk">ジャンク・故障品</option><option value="unknown">未分類</option></select></div>
-                <div class="col-6 col-md-3"><label class="form-label" for="sortOrder">並び順</label><select id="sortOrder" class="form-select"><option value="default">取得順</option><option value="price-asc">終了／現在価格が安い順</option><option value="price-desc">終了／現在価格が高い順</option><option value="startPrice-asc">開始価格が安い順</option><option value="startPrice-desc">開始価格が高い順</option><option value="bidding-asc">入札数が少ない順</option><option value="bidding-desc">入札数が多い順</option></select></div>
+                <div class="col-6 col-md-3"><label class="form-label" for="conditionFilter">商品状態</label><select id="conditionFilter" class="form-select"><option
+                    value="">すべて</option><option value="new">新品・未使用</option><option value="used">中古・動作品</option><option value="junk">ジャンク・故障品</option><option
+                    value="unknown">未分類</option></select></div>
+                <div class="col-6 col-md-3"><label class="form-label" for="sortOrder">並び順</label><select id="sortOrder" class="form-select"><option
+                    value="default">取得順</option><option value="price-asc">終了／現在価格が安い順</option><option value="price-desc">終了／現在価格が高い順</option><option
+                    value="startPrice-asc">開始価格が安い順</option><option value="startPrice-desc">開始価格が高い順</option><option value="bidding-asc">入札数が少ない順</option>
+                    <option value="bidding-desc">入札数が多い順</option></select></div>
                 <div class="col-12 d-flex justify-content-end"><button id="resetFilters" class="btn btn-outline-secondary px-4">条件をリセット</button></div>
             </div></section>
             <section id="marketInsights" class="ui-card p-3 p-md-4 mb-4" aria-labelledby="insightHeading" hidden>
@@ -63,8 +75,11 @@
                     </details>
                 </div>
             </section>
-            <section class="ui-card p-3 p-md-4"><div class="summary-card bg-light rounded p-3 mb-3"><div id="resultSummary" class="fw-bold">検索条件を入力してください。</div><div id="resultDetail" class="small text-muted mt-1"></div></div>
-                <div class="table-responsive"><table id="resultTable" class="table table-hover align-middle"><thead><tr><th>商品名</th><th id="priceHeading">価格</th><th>開始価格</th><th>入札数</th><th id="timeHeading">取得情報</th><th>商品状態</th><th id="compareHeading">相場比</th><th>URL</th><th id="actionHeading" class="d-none">操作</th></tr></thead><tbody></tbody></table></div>
+            <section class="ui-card p-3 p-md-4"><div class="summary-card bg-light rounded p-3 mb-3"><div id="resultSummary" class="fw-bold">検索条件を入力してください。</div>
+                <div id="resultDetail" class="small text-muted mt-1"></div></div>
+                <div class="table-responsive"><table id="resultTable" class="table table-hover align-middle"><thead><tr><th>商品名</th><th
+                    id="priceHeading">価格</th><th>開始価格</th><th>入札数</th><th id="timeHeading">取得情報</th><th>商品状態</th><th id="compareHeading">相場比</th><th>URL</th><th
+                    id="actionHeading" class="d-none">操作</th></tr></thead><tbody></tbody></table></div>
                 <nav aria-label="検索結果ページ"><ul id="resultPagination" class="pagination justify-content-center mb-0"></ul></nav>
             </section>
         </div>

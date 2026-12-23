@@ -143,20 +143,15 @@ if django.VERSION >= (6, 0):
         "script-src": [
             CSP.SELF,
             CSP.UNSAFE_INLINE,
-            "https://cdn.jsdelivr.net",
-            "https://code.jquery.com",
-            "https://d3js.org",
         ],
         "style-src": [
             CSP.SELF,
             CSP.UNSAFE_INLINE,
-            "https://cdn.jsdelivr.net",
             "https://fonts.googleapis.com",
         ],
         "font-src": [
             CSP.SELF,
             "data:",
-            "https://cdn.jsdelivr.net",
             "https://fonts.gstatic.com",
         ],
         "img-src": [CSP.SELF, "data:", "https:"],

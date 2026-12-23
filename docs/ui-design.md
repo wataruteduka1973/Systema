@@ -9,7 +9,7 @@
   - Accents: coral `#c2532c` for primary and links, teal `#2f8f78` for success, gold `#a9823f` for
     warning, muted red `#b0412e` for danger.
   - The page header is a quiet beige band with a centred Shippori Mincho heading. The top page hero
-    (`.hero-top`) keeps its own layout; the guide page keeps its larger `.hero-section`.
+    (`.hero-top`) keeps its own layout.
   - The top page additionally uses Zen Kaku Gothic New body text (`static/CSS/start-menu.css`).
   - New page styles use the variables or Bootstrap classes, not new hard-coded saturated colours.
     Product photos keep a white backdrop.
@@ -42,7 +42,7 @@
 ## Tool Page Structure
 
 Tool pages (市場検索, 相場分析, ターゲット分析, 出品・在庫管理, 販売実績分析, アラート, 通知,
-ユーザーページ, 管理者モニタリング) extend `base_with_footer.html` and share this shape:
+ユーザーページ, 管理者モニタリング、ガイド、エラー) extend `base_with_footer.html` and share this shape:
 
 ```django
 <main>

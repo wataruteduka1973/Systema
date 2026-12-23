@@ -30,7 +30,8 @@
                 <div class="target-result-tags">
                     {% if item.is_new %}<span class="badge bg-warning text-dark">新着</span>{% endif %}
                     <span class="badge {% if item.decision_status == 'strong_buy' %}bg-success{% else %}bg-primary{% endif %}">{{ item.decision_label }} ({{ item.decision_score }})</span>
-                    <span class="badge {% if item.condition == 'junk' %}bg-danger{% elif item.condition == 'new' %}bg-success{% elif item.condition == 'used' %}bg-primary{% else %}bg-secondary{% endif %}">{{ item.condition_label|default:"未分類" }}</span>
+                    <span
+                        class="badge {% if item.condition == 'junk' %}bg-danger{% elif item.condition == 'new' %}bg-success{% elif item.condition == 'used' %}bg-primary{% else %}bg-secondary{% endif %}">{{ item.condition_label|default:"未分類" }}</span>
                 </div>
                 <a class="target-result-name" href="{{ item.url }}" target="_blank" rel="noopener noreferrer" title="{{ item.name }}">{{ item.name }}</a>
                 <div class="target-result-price-row">

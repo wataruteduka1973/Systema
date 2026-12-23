@@ -75,14 +75,11 @@ body {
     color: var(--systema-text);
 }
 
-/* Page header of every tool page (partials/page_header.html): a centred beige band.
-   The guide page keeps .hero-section and the top page keeps .hero-top. */
-.page-hero,
-.hero-section:not(.hero-top) {
+/* Page header (partials/page_header.html): a centred beige band. The top page keeps its own hero. */
+.page-hero {
     background: linear-gradient(180deg, #f3ebde, #ece2d2);
     color: var(--systema-text);
     border-bottom: 1px solid var(--systema-border);
-    box-shadow: none;
 }
 
 .page-hero {
@@ -91,8 +88,7 @@ body {
     text-align: center;
 }
 
-.page-hero h1,
-.hero-section:not(.hero-top) h1 {
+.page-hero h1 {
     font-family: 'Shippori Mincho', serif;
     font-weight: 700;
     color: var(--systema-text);
@@ -104,8 +100,7 @@ body {
     overflow-wrap: anywhere;
 }
 
-.page-hero p,
-.hero-section:not(.hero-top) p {
+.page-hero p {
     color: var(--systema-muted);
 }
 
@@ -137,8 +132,7 @@ body {
 }
 
 /* Buttons. Bootstrap sets these per class, so the variables are restated here. */
-.btn-primary,
-.btn-custom {
+.btn-primary {
     --bs-btn-color: #fdf8f3;
     --bs-btn-bg: var(--systema-coral);
     --bs-btn-border-color: var(--systema-coral);
@@ -152,18 +146,6 @@ body {
     --bs-btn-disabled-bg: #d39a82;
     --bs-btn-disabled-border-color: #d39a82;
     --bs-btn-focus-shadow-rgb: 194, 83, 44;
-}
-
-.btn-custom {
-    color: var(--bs-btn-color);
-    background-color: var(--bs-btn-bg);
-    border-color: var(--bs-btn-border-color);
-}
-
-.btn-custom:hover {
-    color: var(--bs-btn-hover-color);
-    background-color: var(--bs-btn-hover-bg);
-    border-color: var(--bs-btn-hover-border-color);
 }
 
 .btn-success {
