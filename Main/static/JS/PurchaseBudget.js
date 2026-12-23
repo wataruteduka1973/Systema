@@ -2,15 +2,11 @@
 (() => {
     'use strict';
     const labels = {salePrice: '想定販売価格', feeRate: '販売手数料率（0〜1、例：0.10）', purchaseShipping: '仕入時の送料', shippingCost: '販売時の発送送料', packagingCost: '梱包費', otherCost: 'その他費用', targetProfit: '目標利益'};
-    const yen = value => value == null ? '不明' : `${Number(value).toLocaleString()}円`;
-    const el = (tag, text = '', cls = '') => { const node = document.createElement(tag); node.textContent = text; node.className = cls; return node; };
-    async function api(url, method = 'GET', payload) {
-        const response = await fetch(url, {method, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'}), ...(payload === undefined ? {} : {body: JSON.stringify(payload)})});
-        let result;
-        try { result = await response.json(); } catch (_) { throw new Error('応答を読み取れません。ログイン状態を確認してください。'); }
-        if (!response.ok) throw new Error(result.error?.message || result.error || `HTTP ${response.status}`);
-        return result;
-    }
+    const yen = value => Systema.yen(value, '不明');
+    const el = (tag, text, cls) => Systema.element(tag, cls, text);
+    const api = (url, method = 'GET', payload) => Systema.requestJson(url, {
+        method, ...(payload === undefined ? {} : {body: JSON.stringify(payload)}),
+    });
     function field(form, key, label, value, prefix, type = 'number') {
         const wrap = el('div', '', 'col-md-4');
         const input = el(type === 'textarea' ? 'textarea' : 'input', '', 'form-control');

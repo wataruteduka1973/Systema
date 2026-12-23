@@ -4,35 +4,22 @@
     const statuses = {draft: '登録済み', active: '出品中', ended: '終了', sold: '落札済み', cancelled: '見送り', relist: '再出品待ち'};
     let page = 1;
     let loadId = 0;
-    const yen = value => value == null ? '未取得・未設定' : `${Number(value).toLocaleString()}円`;
-    const date = value => value ? new Date(value).toLocaleString('ja-JP') : '未取得';
+    const yen = value => Systema.yen(value, '未取得・未設定');
+    const date = value => Systema.dateTime(value, '未取得');
     const localDateTime = value => {
         const time = value ? new Date(value) : new Date();
         return new Date(time.getTime() - time.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     };
-    const el = (tag, text = '', cls = '') => {
-        const node = document.createElement(tag);
-        node.textContent = text;
-        node.className = cls;
-        return node;
-    };
+    const el = (tag, text, cls) => Systema.element(tag, cls, text);
     // level: false (success), true (error) or 'warning'.
     function message(text, error = false) {
         const node = document.getElementById('sellerMessage');
         node.textContent = text;
         node.className = `alert ${error === 'warning' ? 'alert-warning' : error ? 'alert-danger' : 'alert-success'}`;
     }
-    async function api(url, method = 'GET', payload) {
-        const response = await fetch(url, {
-            method, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'}),
-            ...(payload === undefined ? {} : {body: JSON.stringify(payload)}),
-        });
-        if (response.status === 204) return {};
-        let result;
-        try { result = await response.json(); } catch (_) { throw new Error(`通信に失敗しました（HTTP ${response.status}）。ログイン状態を確認してください。`); }
-        if (!response.ok) throw new Error(result.error?.message || result.error || `HTTP ${response.status}`);
-        return result;
-    }
+    const api = (url, method = 'GET', payload) => Systema.requestJson(url, {
+        method, ...(payload === undefined ? {} : {body: JSON.stringify(payload)}),
+    });
     async function busy(button, action) {
         button.disabled = true;
         try { await action(); } catch (error) { message(error.message, true); }

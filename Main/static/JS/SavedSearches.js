@@ -16,12 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
         data.name = (data.name || data.keyword || '').trim();
         return data;
     };
-    const request = async (url, method, body) => {
-        const response = await fetch(url, { method, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'}), body: body ? JSON.stringify(body) : undefined });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || '保存条件を処理できませんでした');
-        return data;
-    };
+    const request = (url, method, body) => Systema.requestJson(url, {
+        method, body: body ? JSON.stringify(body) : undefined, fallback: '保存条件を処理できませんでした',
+    });
 
     window.saveTargetSearchConditions = async form => {
         if (!form || document.body.dataset.authenticated !== 'true') return null;

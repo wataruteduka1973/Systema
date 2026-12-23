@@ -42,20 +42,14 @@
         const number = Number.isFinite(value) ? value.toLocaleString('ja-JP', {maximumFractionDigits: 4}) : item.thresholdValue;
         return `${number}${info.unit || ''}`;
     };
-    const dateText = value => new Date(value).toLocaleString('ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+    const dateText = Systema.shortDateTime;
     const applyDefault = () => {
         if (ruleId.value) return;
         const value = ruleInfo[ruleType.value]?.defaultValue ?? '0';
         threshold.value = value;
         threshold.placeholder = value === '' ? '値を入力' : '';
     };
-    const api = async (url, options = {}) => {
-        const response = await fetch(url, {...options, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'})});
-        if (response.status === 204) return {};
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'アラート条件を更新できませんでした');
-        return data;
-    };
+    const api = (url, options = {}) => Systema.requestJson(url, {...options, fallback: 'アラート条件を更新できませんでした'});
     const show = (text, danger = false) => {
         message.textContent = text;
         message.className = `alert mt-3 mb-0 ${danger ? 'alert-danger' : 'alert-success'}`;
@@ -84,12 +78,7 @@
         targetType.disabled = true; targetId.disabled = true; thresholdHelp.textContent = (targetType.value === 'sellerListing' ? sellerRules : buyerRules).find(row => row[0] === ruleType.value)?.[2] || '';
         form.scrollIntoView({behavior: 'smooth', block: 'start'});
     };
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    };
+    const element = Systema.element;
     const ruleCard = item => {
         const card = element('article', `card alert-rule-card${item.isEnabled ? '' : ' is-paused'}`);
         card.dataset.ruleId = item.id;

@@ -122,7 +122,7 @@
             const comparison = item.marketComparison || {};
             const row = body.insertRow();
             row.insertCell(0).textContent = item.name || 'N/A';
-            row.insertCell(1).textContent = formatYen(getPrice(item));
+            row.insertCell(1).textContent = Systema.yen(getPrice(item), 'N/A');
             const differenceCell = row.insertCell(2);
             differenceCell.textContent = comparison.differenceRate == null
                 ? '比較不可'
@@ -139,10 +139,10 @@
         statisticsArea.innerHTML = '';
         if (marketStatistics) {
             [
-                ['中央値', formatYen(marketStatistics.median)],
-                ['第1～第3四分位', `${formatYen(marketStatistics.q1)} ～ ${formatYen(marketStatistics.q3)}`],
-                ['標準偏差', formatYen(marketStatistics.standardDeviation)],
-                ['価格変動幅', formatYen(marketStatistics.priceRange)],
+                ['中央値', Systema.yen(marketStatistics.median, 'N/A')],
+                ['第1～第3四分位', `${Systema.yen(marketStatistics.q1, 'N/A')} ～ ${Systema.yen(marketStatistics.q3, 'N/A')}`],
+                ['標準偏差', Systema.yen(marketStatistics.standardDeviation, 'N/A')],
+                ['価格変動幅', Systema.yen(marketStatistics.priceRange, 'N/A')],
             ].forEach(([label, value]) => statisticsArea.appendChild(createMetricCard(label, value)));
         }
         renderHistogram();
@@ -153,7 +153,7 @@
         wrapper.className = 'mb-2';
         const label = document.createElement('div');
         label.className = 'small text-truncate';
-        label.textContent = `${item.name || 'N/A'} — ${formatYen(getPrice(item))}`;
+        label.textContent = `${item.name || 'N/A'} — ${Systema.yen(getPrice(item), 'N/A')}`;
         const track = document.createElement('div');
         track.className = 'bg-light rounded';
         track.style.height = '18px';
@@ -217,10 +217,6 @@
 
     function getPrice(item) {
         return Number(item.currentPrice ?? item.price ?? 0) || 0;
-    }
-
-    function formatYen(value) {
-        return value == null ? 'N/A' : `${Number(value).toLocaleString()}円`;
     }
 
     function compactNumber(value) {

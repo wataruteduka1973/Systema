@@ -5,24 +5,13 @@
     const message = document.getElementById('refreshMessage');
     const intervals = [[1, '1時間ごと'], [6, '6時間ごと'], [24, '24時間ごと']];
 
-    const api = async (url, options = {}) => {
-        const response = await fetch(url, {...options, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'})});
-        let data = {};
-        try { data = await response.json(); } catch (_) { /* handled by status */ }
-        if (!response.ok) throw new Error(data.error || '保存検索を更新できませんでした');
-        return data;
-    };
+    const api = (url, options = {}) => Systema.requestJson(url, {...options, fallback: '保存検索を更新できませんでした'});
     const show = (text, danger = false) => {
         message.textContent = text;
         message.className = `alert ${danger ? 'alert-danger' : 'alert-success'}`;
     };
-    const element = (tag, className, text) => {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text !== undefined) node.textContent = text;
-        return node;
-    };
-    const dateText = value => new Date(value).toLocaleString('ja-JP', {month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+    const element = Systema.element;
+    const dateText = Systema.shortDateTime;
 
     const statusLines = item => {
         const status = item.refresh || {};

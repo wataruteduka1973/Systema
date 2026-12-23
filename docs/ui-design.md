@@ -63,6 +63,17 @@ Tool pages (市場検索, 相場分析, ターゲット分析, 出品・在庫�
   `.btn-outline-secondary` for navigation and reset, `.btn-outline-danger` only for destructive ones.
 - Do not set a page background, page font or header style in a page template.
 
+## Shared Scripts
+
+`static/JS/Common.js` is loaded by `base.html` before every page script. Use it instead of writing
+page-local copies:
+
+- `Systema.yen(value, empty)`, `Systema.dateTime(value, empty)`, `Systema.shortDateTime(value, empty)`
+- `Systema.element(tag, className, text)` (text is set with `textContent`)
+- `Systema.requestJson(url, {method, body, fallback})`: adds the CSRF token, returns `{}` for 204 and
+  throws an `Error` with the server's message, also when the response is not JSON
+- `window.systemaCsrfHeaders(headers)` for scripts that call `fetch()` themselves
+
 ## Feedback Messages
 
 - Use `window.SystemaFeedback` (`static/JS/Feedback.js`): `warning` for input problems, `error` for

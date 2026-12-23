@@ -3,7 +3,7 @@
     const SIZE = 20;
     const state = { mode: document.body.dataset.activeMode || 'closed', items: [], filtered: [], page: 1, keyword: '', closedMarket: null };
     const signedIn = () => document.body.dataset.authenticated === 'true';
-    const yen = value => `${Math.round(value).toLocaleString()}円`;
+    const yen = value => Systema.yen(Math.round(value));
     const el = {};
     const id = name => document.getElementById(name);
     const numeric = value => Number(String(value ?? 0).replace(/[^0-9.-]/g, '')) || 0;
@@ -32,14 +32,6 @@
             // Current listings are judged against the saved closed market; closed rows against their own median.
             comparison: (current ? item.closedMarketComparison : item.marketComparison) || null,
         };
-    }
-
-    async function json(url, options = {}) {
-        const response = await fetch(url, options);
-        let body = {};
-        try { body = await response.json(); } catch (_) { /* handled by status */ }
-        if (!response.ok) throw new Error(body.error || `通信エラー (${response.status})`);
-        return body;
     }
 
     function message(text, kind = 'danger') {
@@ -131,9 +123,8 @@
     }
 
     async function addToWatchlist(item) {
-        const result = await json('/taskle/watchlist', {
+        const result = await Systema.requestJson('/taskle/watchlist', {
             method: 'POST',
-            headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 name: item.name, url: item.url, currentPrice: item.price, bidding: item.bidding,
                 remainingTime: item.time, condition: item.condition, conditionLabel: item.conditionLabel,
@@ -329,7 +320,7 @@
     async function fetchClosedMarket(button) {
         button.disabled = true;
         try {
-            await json(`/taskle/perform_search?${criteriaParams(state.keyword).toString()}`);
+            await Systema.requestJson(`/taskle/perform_search?${criteriaParams(state.keyword).toString()}`);
             await externalSearch();
         } catch (error) {
             button.disabled = false;
@@ -354,7 +345,7 @@
         try {
             const endpoint = state.mode === 'current' ? 'RealtimeSearch' : 'perform_search';
             const params = criteriaParams(keyword);
-            const result = await json(`/taskle/${endpoint}?${params.toString()}`);
+            const result = await Systema.requestJson(`/taskle/${endpoint}?${params.toString()}`);
             setItems(result.data, result.keyword || keyword, result.closedMarket || null); message(`${keyword} の検索結果を取得しました。`, 'success');
             if (state.mode === 'closed') await loadWords(keyword);
         } catch (error) { message(error.message); }
@@ -369,14 +360,14 @@
 
     async function loadHistory() {
         const keyword = historyKeyword(); if (!keyword) return;
-        try { const result = await json(`/taskle/get_market_data?keyword=${encodeURIComponent(keyword)}`); setItems(result.data, keyword); message(`${keyword} の保存済みデータを読み込みました。`, 'success'); }
+        try { const result = await Systema.requestJson(`/taskle/get_market_data?keyword=${encodeURIComponent(keyword)}`); setItems(result.data, keyword); message(`${keyword} の保存済みデータを読み込みました。`, 'success'); }
         catch (error) { message(error.message); }
     }
 
     async function updateHistory() {
         const keyword = historyKeyword(); if (!keyword) return;
         try {
-            const result = await json(`/taskle/update_market_data?${criteriaParams(keyword).toString()}`, { method: 'POST', headers: window.systemaCsrfHeaders() });
+            const result = await Systema.requestJson(`/taskle/update_market_data?${criteriaParams(keyword).toString()}`, { method: 'POST' });
             message(result.message || '保存済みデータを更新しました。', 'success'); await loadHistory();
         } catch (error) { message(error.message); }
     }
@@ -385,14 +376,14 @@
         const keyword = historyKeyword();
         if (!keyword || !window.confirm(`${keyword} の保存済みデータを削除しますか？`)) return;
         try {
-            const result = await json(`/taskle/delete_market_data?keyword=${encodeURIComponent(keyword)}`, { method: 'DELETE', headers: window.systemaCsrfHeaders() });
+            const result = await Systema.requestJson(`/taskle/delete_market_data?keyword=${encodeURIComponent(keyword)}`, { method: 'DELETE' });
             setItems([]); message(result.message || '保存済みデータを削除しました。', 'success'); await loadWords();
         } catch (error) { message(error.message); }
     }
 
     async function loadWords(selected = '') {
         try {
-            const result = await json('/taskle/get_search_words');
+            const result = await Systema.requestJson('/taskle/get_search_words');
             el.history.replaceChildren(new Option('選択してください', ''), ...(result.searchWords || []).map(word => new Option(word, word)));
             if (selected) el.history.value = selected;
         } catch (error) { message(error.message); }
@@ -400,7 +391,7 @@
 
     async function popularWords() {
         try {
-            const result = await json('/taskle/get_popular_words?top=10');
+            const result = await Systema.requestJson('/taskle/get_popular_words?top=10');
             el.popular.replaceChildren(...(result.words || []).map(word => {
                 const button = document.createElement('button');
                 button.type = 'button'; button.className = 'btn btn-outline-primary btn-sm'; button.textContent = word;

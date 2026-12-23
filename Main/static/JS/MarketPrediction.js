@@ -6,9 +6,7 @@
 
     const byId = id => document.getElementById(id);
 
-    function yen(value) {
-        return value != null && Number.isFinite(Number(value)) ? `${Number(value).toLocaleString()}円` : '—';
-    }
+    const { yen, element } = Systema;
 
     function yenRange(range) {
         return range && range.length === 2 ? `${Number(range[0]).toLocaleString()}〜${yen(range[1])}` : '—';
@@ -16,13 +14,6 @@
 
     function signedPercent(value) {
         return `${value > 0 ? '+' : ''}${value}%`;
-    }
-
-    function element(tag, className, text) {
-        const node = document.createElement(tag);
-        if (className) node.className = className;
-        if (text != null) node.textContent = text;
-        return node;
     }
 
     // 指定キーワードの落札データを取得して分析を描画する。成功時は結果、失敗時は null を返す。

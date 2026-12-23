@@ -5,20 +5,13 @@ document.addEventListener('DOMContentLoaded', () => {
     loadInventory();
 });
 
-async function requestJson(url, options = {}) {
-    const response = await fetch(url, options);
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
-    return result;
-}
-
 async function loadWatchCandidates() {
     try {
-        const result = await requestJson('/taskle/watchlist?status=active');
+        const result = await Systema.requestJson('/taskle/watchlist?status=active');
         const select = document.getElementById('watchItemSelect');
         select.replaceChildren(new Option('購入候補を選択', ''));
         result.items.forEach(item => {
-            const option = new Option(`${item.name}（${formatYen(item.currentPrice)}）`, item.id);
+            const option = new Option(`${item.name}（${Systema.yen(item.currentPrice)}）`, item.id);
             option.dataset.price = item.currentPrice;
             select.add(option);
         });
@@ -33,9 +26,8 @@ async function loadWatchCandidates() {
 async function createInventory(event) {
     event.preventDefault();
     try {
-        await requestJson('/taskle/api/v1/inventory-items', {
+        await Systema.requestJson('/taskle/api/v1/inventory-items', {
             method: 'POST',
-            headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({
                 name: document.getElementById('inventoryName').value,
                 acquisitionCost: Number(document.getElementById('inventoryCost').value),
@@ -57,9 +49,8 @@ async function convertWatchItem(event) {
     const watchItemId = document.getElementById('watchItemSelect').value;
     if (!watchItemId) return showMessage('購入候補を選択してください。', true);
     try {
-        const result = await requestJson(`/taskle/api/v1/watch-items/${watchItemId}/convert-to-inventory`, {
+        const result = await Systema.requestJson(`/taskle/api/v1/watch-items/${watchItemId}/convert-to-inventory`, {
             method: 'POST',
-            headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json' }),
             body: JSON.stringify({ acquisitionCost: Number(document.getElementById('watchAcquisitionCost').value) }),
         });
         showMessage(result.created ? '購入候補を在庫へ移しました。' : 'この購入候補はすでに在庫化されています。');
@@ -72,7 +63,7 @@ async function convertWatchItem(event) {
 async function loadInventory() {
     const status = document.getElementById('inventoryStatusFilter').value;
     try {
-        const result = await requestJson(`/taskle/api/v1/inventory-items${status ? `?status=${encodeURIComponent(status)}` : ''}`);
+        const result = await Systema.requestJson(`/taskle/api/v1/inventory-items${status ? `?status=${encodeURIComponent(status)}` : ''}`);
         renderInventory(result.items);
     } catch (error) {
         showMessage(error.message, true);
@@ -149,8 +140,8 @@ async function updateInventory(event, itemId) {
     event.preventDefault();
     const form = event.target;
     try {
-        await requestJson(`/taskle/api/v1/inventory-items/${itemId}`, {
-            method: 'PATCH', headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json' }),
+        await Systema.requestJson(`/taskle/api/v1/inventory-items/${itemId}`, {
+            method: 'PATCH',
             body: JSON.stringify({ acquisitionCost: Number(form.elements.acquisitionCost.value), status: form.elements.status.value, category: form.elements.category.value, note: form.elements.note.value }),
         });
         showMessage('在庫情報を保存しました。');
@@ -161,7 +152,7 @@ async function updateInventory(event, itemId) {
 async function deleteInventory(itemId) {
     if (!window.confirm('この在庫を削除しますか？')) return;
     try {
-        await requestJson(`/taskle/api/v1/inventory-items/${itemId}`, { method: 'DELETE', headers: window.systemaCsrfHeaders() });
+        await Systema.requestJson(`/taskle/api/v1/inventory-items/${itemId}`, { method: 'DELETE' });
         showMessage('在庫を削除しました。');
         await loadInventory();
     } catch (error) { showMessage(error.message, true); }
@@ -172,15 +163,15 @@ async function simulateProfit(event, itemId) {
     const form = event.target;
     const payload = Object.fromEntries(new FormData(form).entries());
     try {
-        const result = await requestJson(`/taskle/api/v1/inventory-items/${itemId}/profit-simulation`, {
-            method: 'POST', headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify(payload),
+        const result = await Systema.requestJson(`/taskle/api/v1/inventory-items/${itemId}/profit-simulation`, {
+            method: 'POST', body: JSON.stringify(payload),
         });
         const data = result.data;
         if (data.status === 'insufficient') {
             form.querySelector('[role="status"]').textContent = '判定材料不足：購入判断の費用・売価・目標利益に不明項目があります。';
             return;
         }
-        form.querySelector('[role="status"]').textContent = `手数料 ${formatYen(data.feeEstimate)}／総費用 ${formatYen(data.totalCost)}／見込み利益 ${formatYen(data.estimatedProfit)}／利益率 ${data.profitMarginPercent ?? 'N/A'}%／損益分岐 ${data.breakEvenPrice == null ? '算出不能' : formatYen(data.breakEvenPrice)}`;
+        form.querySelector('[role="status"]').textContent = `手数料 ${Systema.yen(data.feeEstimate)}／総費用 ${Systema.yen(data.totalCost)}／見込み利益 ${Systema.yen(data.estimatedProfit)}／利益率 ${data.profitMarginPercent ?? 'N/A'}%／損益分岐 ${data.breakEvenPrice == null ? '算出不能' : Systema.yen(data.breakEvenPrice)}`;
     } catch (error) { showMessage(error.message, true); }
 }
 
@@ -188,8 +179,6 @@ function statusOptions(selected) {
     return [['planned', '購入予定'], ['acquired', '仕入済み'], ['preparing', '出品準備中'], ['listed', '出品中'], ['sold', '販売済み'], ['disposed', '処分済み']]
         .map(([value, label]) => `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`).join('');
 }
-
-function formatYen(value) { return `${Number(value).toLocaleString()}円`; }
 
 function showMessage(message, isError = false) {
     const box = document.getElementById('inventoryMessage');
