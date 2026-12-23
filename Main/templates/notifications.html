@@ -1,4 +1,4 @@
-{% extends 'base.html' %}
+{% extends 'base_with_footer.html' %}
 {% load static %}
 
 {% block title %}通知 | Systema{% endblock %}
@@ -19,17 +19,11 @@
     </style>
 {% endblock %}
 
-{% block body_attrs %} class="bg-light"{% endblock %}
-
 {% block content %}
-    <main class="container py-4" style="max-width: 900px">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-            <div>
-                <h1 class="h2 mb-1">通知</h1>
-                <p class="text-muted mb-0">値下げ、終了間近、保存検索とアラートの結果を確認できます。</p>
-            </div>
-            <button id="markAllRead" class="btn btn-outline-primary" type="button">すべて既読にする</button>
-        </div>
+    <main>
+        {% include 'partials/page_header.html' with title="通知" description="値下げ、終了間近、保存検索とアラートの結果を確認できます。" %}
+        <div class="container page-body">
+        <div class="page-actions"><button id="markAllRead" class="btn btn-outline-primary btn-sm" type="button">すべて既読にする</button></div>
         <div id="notificationCategories" class="nav nav-pills gap-2 mb-3" role="group" aria-label="通知の種類">
             <button type="button" class="nav-link active" data-category="" aria-pressed="true">すべて</button>
             <button type="button" class="nav-link" data-category="alert" aria-pressed="false">アラート</button>
@@ -48,6 +42,7 @@
             <span id="pageStatus" class="align-self-center text-muted"></span>
             <button id="nextPage" class="btn btn-outline-secondary" type="button">次へ</button>
         </nav>
+        </div>
     </main>
 {% endblock %}
 

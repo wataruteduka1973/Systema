@@ -5,38 +5,17 @@
 
 {% block extra_head %}
     <style>
-        main { flex: 1 0 auto; }
-
-        .hero-section {
-            padding: 4rem 1.5rem;
-            text-align: center;
-            margin-bottom: 2.5rem;
-        }
-
-        .hero-section h1 { font-size: 2.5rem; margin-bottom: 1rem; }
-        .hero-section p { font-size: 1.1rem; max-width: 640px; margin: 0 auto; }
-
-        .source-panel,
-        .analysis-card,
-        .analysis-panel {
-            background: var(--systema-surface);
-            border: 1px solid var(--systema-border);
-            border-radius: 12px;
-        }
-
-        .source-panel { padding: 1.25rem; }
         .source-panel .nav-pills { margin-bottom: 1rem; }
         .analysis-card { padding: 1rem; height: 100%; }
-        .analysis-card .value { font-size: 1.4rem; font-weight: 700; color: var(--systema-coral-strong); }
-        .analysis-panel { padding: 1.25rem; margin-top: 1.5rem; }
-        .analysis-card-main { border-color: var(--systema-coral); }
-        .analysis-card-main .value { font-size: 1.8rem; }
+        .analysis-panel { padding: 1.25rem; margin-top: 1rem; }
+        .analysis-card.analysis-card-main { border-color: var(--systema-coral); }
+        .analysis-card-main .value { font-size: 1.7rem; }
         .analysis-panel td { white-space: nowrap; }
         .analysis-panel td .btn { white-space: normal; }
         .reliability-high .value { color: #22705e; }
         .reliability-low .value { color: var(--systema-muted); }
         .analysis-section[hidden] { display: none; }
-        .section-heading { font-family: 'Shippori Mincho', serif; font-weight: 700; margin-top: 2.5rem; }
+        .section-heading { margin-top: 2rem; }
 
         .chart-container {
             position: relative;
@@ -45,8 +24,6 @@
         }
 
         @media (max-width: 768px) {
-            .hero-section { padding: 3rem 1rem; }
-            .hero-section h1 { font-size: 2rem; }
             .chart-container { height: 300px; }
         }
     </style>
@@ -54,18 +31,13 @@
 
 {% block content %}
     <main role="main">
-        <section class="hero-section">
-            <div class="container">
-                <h1>相場分析</h1>
-                <p class="lead">保存した相場データの傾向と、落札データから30日後の相場を予想します</p>
-            </div>
-        </section>
-        <div class="container pb-5">
+        {% include 'partials/page_header.html' with title="相場分析" description="保存した相場データの傾向と、落札データから30日後の相場を予想します" %}
+        <div class="container page-body">
             <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
                 <h2 class="h6 mb-0 me-2">関連項目</h2>
-                <a href="{% url 'market_search' %}?mode=closed" class="btn btn-outline-danger btn-sm">市場検索</a>
-                <a href="{% url 'market_search' %}?mode=history" class="btn btn-outline-danger btn-sm">保存済みデータ</a>
-                <a href="{% url 'Deep_Analysis_now' %}" class="btn btn-outline-danger btn-sm">ターゲット分析</a>
+                <a href="{% url 'market_search' %}?mode=closed" class="btn btn-outline-secondary btn-sm">市場検索</a>
+                <a href="{% url 'market_search' %}?mode=history" class="btn btn-outline-secondary btn-sm">保存済みデータ</a>
+                <a href="{% url 'Deep_Analysis_now' %}" class="btn btn-outline-secondary btn-sm">ターゲット分析</a>
             </div>
 
             <section class="source-panel" aria-labelledby="sourceHeading">
@@ -87,17 +59,17 @@
                         <option value="">選択してください</option>
                     </select>
                     <div class="d-flex flex-wrap gap-2">
-                        <button id="analyzeMarketPrice" type="button" class="btn btn-danger">保存データを分析</button>
-                        <button id="predictSavedKeyword" type="button" class="btn btn-outline-danger">
+                        <button id="analyzeMarketPrice" type="button" class="btn btn-primary">保存データを分析</button>
+                        <button id="predictSavedKeyword" type="button" class="btn btn-outline-primary">
                             相場予想を表示
                             <span class="spinner-border spinner-border-sm" role="status" style="display:none;"></span>
                         </button>
-                        <button id="updateMarketData" type="button" class="btn btn-success">
+                        <button id="updateMarketData" type="button" class="btn btn-outline-secondary">
                             相場データの更新
                             <span id="updateSpinner" class="spinner-border spinner-border-sm" style="display:none;"
                                 role="status"></span>
                         </button>
-                        <button id="deleteMarketData" type="button" class="btn btn-warning">相場データの削除</button>
+                        <button id="deleteMarketData" type="button" class="btn btn-outline-danger">相場データの削除</button>
                     </div>
                     <p class="text-muted small mt-2 mb-0">相場予想は約180日分の価格の動きを使うため、表示するときにヤフオクから落札データを取得します（15秒ほど）。</p>
                 </div>
@@ -107,7 +79,7 @@
                     <div class="input-group mb-3">
                         <input type="text" class="form-control" id="search" placeholder="検索キーワード"
                             aria-label="検索キーワード" aria-describedby="button-search">
-                        <button class="btn btn-custom" type="button" id="button-search">
+                        <button class="btn btn-primary" type="button" id="button-search">
                             <span class="spinner-border spinner-border-sm" role="status" id="searchSpinner"
                                 style="display: none;"></span>
                             相場予想を表示
@@ -137,7 +109,7 @@
             <section id="predictionSection" class="analysis-section" aria-labelledby="predictionHeading" hidden>
                 <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
                     <h2 id="predictionHeading" class="h4 section-heading mb-0">相場と30日後の見込み<span id="predictionKeyword"></span></h2>
-                    <button id="saveKeyword" type="button" class="btn btn-success btn-sm" hidden>
+                    <button id="saveKeyword" type="button" class="btn btn-outline-primary btn-sm" hidden>
                         このキーワードを保存
                         <span class="spinner-border spinner-border-sm" role="status" style="display:none;"></span>
                     </button>
@@ -202,6 +174,6 @@
 {% block scripts %}
     <script src="{% static 'vendor/chart.js-4.4.7/chart.umd.js' %}"></script>
     <script src="{% static 'JS/csrf.js' %}?v=20260821-security"></script>
-    <script src="{% static 'JS/MarketPrediction.js' %}?v=20261223-segments"></script>
+    <script src="{% static 'JS/MarketPrediction.js' %}?v=20261223-unified-ui"></script>
     <script src="{% static 'JS/Deep_Analysis.js' %}?v=20261223-segments"></script>
 {% endblock %}

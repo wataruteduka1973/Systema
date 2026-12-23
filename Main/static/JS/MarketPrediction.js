@@ -243,7 +243,7 @@
                 area.replaceChildren(...words.map(word => {
                     const button = document.createElement('button');
                     button.type = 'button';
-                    button.className = 'btn btn-outline-danger btn-sm';
+                    button.className = 'btn btn-outline-primary btn-sm';
                     button.textContent = word;
                     button.addEventListener('click', () => {
                         input.value = input.value ? `${input.value} ${word}` : word;

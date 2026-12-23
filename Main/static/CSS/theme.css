@@ -75,25 +75,65 @@ body {
     color: var(--systema-text);
 }
 
-/* Page heroes: a quiet beige band with dark serif headings (the top page keeps its own hero). */
-.hero-section:not(.hero-top),
-.market-hero {
+/* Page header of every tool page (partials/page_header.html): a centred beige band.
+   The guide page keeps .hero-section and the top page keeps .hero-top. */
+.page-hero,
+.hero-section:not(.hero-top) {
     background: linear-gradient(180deg, #f3ebde, #ece2d2);
     color: var(--systema-text);
     border-bottom: 1px solid var(--systema-border);
     box-shadow: none;
 }
 
-.hero-section:not(.hero-top) h1,
-.market-hero h1 {
+.page-hero {
+    padding: 2.25rem 1rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.page-hero h1,
+.hero-section:not(.hero-top) h1 {
     font-family: 'Shippori Mincho', serif;
     font-weight: 700;
     color: var(--systema-text);
 }
 
-.hero-section:not(.hero-top) p,
-.market-hero p {
+.page-hero h1 {
+    font-size: 2rem;
+    margin-bottom: .5rem;
+    overflow-wrap: anywhere;
+}
+
+.page-hero p,
+.hero-section:not(.hero-top) p {
     color: var(--systema-muted);
+}
+
+.page-hero p {
+    margin: 0;
+}
+
+/* Page body below the header, and the row of page-level actions at its top. */
+.page-body {
+    padding-bottom: 3rem;
+}
+
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .5rem;
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .page-hero {
+        padding: 1.5rem 1rem;
+    }
+
+    .page-hero h1 {
+        font-size: 1.6rem;
+    }
 }
 
 /* Buttons. Bootstrap sets these per class, so the variables are restated here. */
@@ -225,12 +265,49 @@ body {
     --bs-btn-active-border-color: #c9bcab;
 }
 
-/* Surfaces. */
+/* Surfaces: one card shape everywhere, without shadows. */
 .card,
 .modal-content,
 .list-group-item {
     --bs-card-bg: var(--systema-surface);
     --bs-card-border-color: var(--systema-border);
+}
+
+.card {
+    --bs-card-border-radius: .75rem;
+    --bs-card-inner-border-radius: calc(.75rem - 1px);
+    --bs-card-cap-bg: transparent;
+}
+
+.ui-card,
+.source-panel,
+.analysis-panel,
+.analysis-card,
+.insight-tile {
+    background: var(--systema-surface);
+    border: 1px solid var(--systema-border);
+    border-radius: .75rem;
+}
+
+.source-panel {
+    padding: 1.25rem;
+}
+
+/* Summary figures. */
+.insight-tile {
+    padding: .75rem 1rem;
+    height: 100%;
+}
+
+.insight-tile .value,
+.analysis-card .value {
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.nav-pills .mode-button[aria-selected="true"] {
+    background: var(--systema-coral);
+    color: #fdf8f3;
 }
 
 .table {

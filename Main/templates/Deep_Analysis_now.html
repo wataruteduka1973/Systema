@@ -4,80 +4,12 @@
 {% block title %}情報分析ツール システマ{% endblock %}
 
 {% block extra_head %}
-        <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
-        <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
-
     <link href="{% static 'CSS/target-results.css' %}" rel="stylesheet">
     <style>
-        body {
-            font-family: 'Poppins', sans-serif;
-            background: #f7f2ea;
-            color: #362f28;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        main {
-            flex: 1 0 auto;
-        }
-
-        .hero-section {
-            background: radial-gradient(circle at 75% 20%, rgba(255,255,255,.18), transparent 28%), linear-gradient(135deg, #a8461f, #c2532c);
-            color: #ffffff;
-            padding: 4rem 1.5rem;
-            text-align: center;
-            margin-bottom: 3rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-        }
-
-        .hero-section h1 {
-            font-size: 2.5rem;
-            font-weight: 600;
-            margin-bottom: 1rem;
-        }
-
-        .hero-section p {
-            font-size: 1.1rem;
-            max-width: 600px;
-            margin: 0 auto;
-        }
-
-        .btn-custom {
-            background-color: #000000;
-            border: 1px solid #ced4da;
-            color: #ffffff;
-            padding: 0.5rem 1rem;
-            font-size: 1.1rem;
-        }
-
-        .btn-custom:hover {
-            background-color: #343a40;
-            color: #ffffff;
-        }
-
-
-        .search-container {
-            max-width: 100%;
-            padding: 0 1rem;
-        }
-
         #medianPriceBox {
             font-size: 1.2rem;
             font-weight: bold;
             margin-bottom: 1rem;
-            background-color: #f3f3f3;
-        }
-
-        .target-card { background:#fff; border:1px solid #ddd3c5; border-radius:1rem; box-shadow:0 8px 28px rgba(23,32,51,.07); padding:1.25rem; }
-
-        @media (max-width: 768px) {
-
-            .input-group {
-                min-width: 150px;
-
-            }
-
         }
     </style>
 {% endblock %}
@@ -86,18 +18,13 @@
 
 {% block content %}
     <main role="main">
-        <section class="hero-section">
-            <div class="container">
-                <h1>ターゲット分析</h1>
-                <p class="lead">落札相場と現在価格を比較し、狙い目と注意点をひとつの画面で確認します</p>
-            </div>
-        </section>
-        <section class="container search-container mb-3" aria-labelledby="targetConditionsHeading">
-            <div class="target-card">
+        {% include 'partials/page_header.html' with title="ターゲット分析" description="落札相場と現在価格を比較し、狙い目と注意点をひとつの画面で確認します" %}
+        <section class="container mb-3" aria-labelledby="targetConditionsHeading">
+            <div class="ui-card p-3 p-md-4">
                 <div class="d-flex flex-wrap gap-2 align-items-center mb-4">
                     <span class="fw-bold me-2">関連機能</span>
-                    <a href="{% url 'market_search' %}" class="btn btn-outline-danger btn-sm">市場検索</a>
-                    <a href="{% url 'Deep_Analysis' %}?source=new" class="btn btn-outline-danger btn-sm">相場分析・予想</a>
+                    <a href="{% url 'market_search' %}" class="btn btn-outline-secondary btn-sm">市場検索</a>
+                    <a href="{% url 'Deep_Analysis' %}?source=new" class="btn btn-outline-secondary btn-sm">相場分析・予想</a>
                 </div>
                 <h2 id="targetConditionsHeading" class="h5">ターゲット分析条件</h2>
                 <p class="text-muted">条件を指定して検索します。ログイン中は、同じ条件と表示結果が自動保存されます。</p>
@@ -110,7 +37,7 @@
                     <div class="col-md-3"><label class="form-label" for="targetExcludedKeywords">除外語（カンマ区切り）</label><input id="targetExcludedKeywords" name="excludedKeywords" class="form-control"></div>
                     <div class="col-md-2"><label class="form-label" for="targetEndingWithinMinutes">終了まで（分）</label><input id="targetEndingWithinMinutes" name="endingWithinMinutes" type="number" min="0" class="form-control"></div>
                     <div class="col-md-2"><label class="form-label" for="targetSortOrder">並び順</label><select id="targetSortOrder" name="sortOrder" class="form-select"><option value="default">標準</option><option value="price-asc">価格が安い順</option><option value="price-desc">価格が高い順</option><option value="bidding-asc">入札が少ない順</option><option value="bidding-desc">入札が多い順</option></select></div>
-                    <div class="col-md-3"><button class="btn btn-custom w-100" type="submit" id="button-search"><span class="spinner-border spinner-border-sm me-1" role="status" id="searchSpinner" aria-hidden="true" style="display:none;"></span><span id="searchButtonLabel">検索・分析{% if request.user.is_authenticated %}・自動保存{% endif %}</span></button></div>
+                    <div class="col-md-3"><button class="btn btn-primary w-100" type="submit" id="button-search"><span class="spinner-border spinner-border-sm me-1" role="status" id="searchSpinner" aria-hidden="true" style="display:none;"></span><span id="searchButtonLabel">検索・分析{% if request.user.is_authenticated %}・自動保存{% endif %}</span></button></div>
                 </form>
                 <div id="savedSearchMessage" class="alert d-none mt-3" role="status" aria-live="polite"></div>
                 <div id="popularWordsArea" class="mt-4">
@@ -139,7 +66,7 @@
                             <div class="col-md-2 form-check ms-2"><input name="isActive" type="checkbox" class="form-check-input"{% if item.is_active %} checked{% endif %}><label class="form-check-label">有効</label></div>
                             <div class="col-12 d-flex flex-wrap gap-2 mt-3">
                                 <button class="btn btn-sm btn-outline-primary" type="submit">変更を保存</button>
-                                <button class="btn btn-sm btn-success saved-search-run" type="button"{% if not item.is_active %} disabled{% endif %}><span class="spinner-border spinner-border-sm d-none me-1" aria-hidden="true"></span>この条件で分析</button>
+                                <button class="btn btn-sm btn-outline-primary saved-search-run" type="button"{% if not item.is_active %} disabled{% endif %}><span class="spinner-border spinner-border-sm d-none me-1" aria-hidden="true"></span>この条件で分析</button>
                                 <button class="btn btn-sm btn-outline-danger saved-search-delete" type="button">削除</button>
                             </div>
                         </form>
@@ -170,7 +97,7 @@
         <section class="container mt-5 mb-5" aria-labelledby="watchlistHeading">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                 <div>
-                    <h2 id="watchlistHeading" class="mb-1">Systema ウォッチリスト</h2>
+                    <h2 id="watchlistHeading" class="h4 mb-1">Systema ウォッチリスト</h2>
                     <p class="text-muted mb-0">価格・入札の推移、相場との差、判断メモを継続して確認できます。未ログイン時はブラウザーのセッションへ保存され、ログインするとアカウントへ引き継がれます。</p>
                 </div>
                 <button type="button" class="btn btn-outline-secondary" onclick="loadWatchlist()">再読み込み</button>
@@ -228,6 +155,6 @@
     <script src="{% static 'JS/csrf.js' %}?v=20260821-security"></script>
     <script src="{% static 'JS/MarketComparison.js' %}?v=20261223-target"></script>
     <script src="{% static 'JS/PurchaseBudget.js' %}?v=20260905-budget"></script>
-    <script src="{% static 'JS/Deep_Analysis_now.js' %}?v=20261223-listing-refresh"></script>
+    <script src="{% static 'JS/Deep_Analysis_now.js' %}?v=20261223-unified-ui"></script>
     <script src="{% static 'JS/SavedSearches.js' %}?v=20261223-csrf"></script>
 {% endblock %}

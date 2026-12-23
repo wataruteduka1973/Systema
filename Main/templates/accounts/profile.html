@@ -1,31 +1,26 @@
-{% extends 'base.html' %}
+{% extends 'base_with_footer.html' %}
 {% load static %}
 
 {% block title %}ユーザーページ | Systema{% endblock %}
 
 {% block extra_head %}
     <style>
-        .profile-stat { border: 0; box-shadow: 0 .2rem .8rem rgba(0, 0, 0, .08); }
         .profile-table td, .profile-table th { vertical-align: middle; }
         .product-name { min-width: 18rem; }
     </style>
 {% endblock %}
 
-{% block body_attrs %} class="bg-light"{% endblock %}
-
 {% block content %}
-    <main class="container py-4">
+    <main>
+        {% with page_title=request.user.username|add:"さんのユーザーページ" %}
+        {% include 'partials/page_header.html' with title=page_title description="検索履歴、取得商品、ウォッチ商品をまとめて確認できます。" %}
+        {% endwith %}
+        <div class="container page-body">
         {% for message in messages %}<div class="alert alert-info">{{ message }}</div>{% endfor %}
 
-        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
-            <div>
-                <h1 class="h2 mb-1">{{ request.user.username }}さんのユーザーページ</h1>
-                <p class="text-muted mb-0">検索履歴、取得商品、ウォッチ商品をまとめて確認できます。</p>
-            </div>
-            <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-primary" href="{% url 'notifications_page' %}">通知 <span class="badge bg-light text-primary">{{ unread_notification_count }}</span></a>
-                <a class="btn btn-outline-primary" href="{% url 'password_change' %}">パスワードを変更</a>
-            </div>
+        <div class="page-actions">
+            <a class="btn btn-primary btn-sm" href="{% url 'notifications_page' %}">通知 <span class="badge bg-light text-primary">{{ unread_notification_count }}</span></a>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'password_change' %}">パスワードを変更</a>
         </div>
 
         <section class="card mb-4">
@@ -107,7 +102,7 @@
                         <div class="col-md-2"><label class="form-label">商品状態</label><select name="condition" class="form-select"><option value=""{% if not item.condition %} selected{% endif %}>すべて</option><option value="new"{% if item.condition == 'new' %} selected{% endif %}>新品</option><option value="used"{% if item.condition == 'used' %} selected{% endif %}>中古</option><option value="junk"{% if item.condition == 'junk' %} selected{% endif %}>ジャンク</option></select></div>
                         <div class="col-md-2"><label class="form-label">並び順</label><select name="sortOrder" class="form-select"><option value="default"{% if item.sort_order == 'default' %} selected{% endif %}>標準</option><option value="price-asc"{% if item.sort_order == 'price-asc' %} selected{% endif %}>価格が安い順</option><option value="price-desc"{% if item.sort_order == 'price-desc' %} selected{% endif %}>価格が高い順</option><option value="bidding-asc"{% if item.sort_order == 'bidding-asc' %} selected{% endif %}>入札が少ない順</option><option value="bidding-desc"{% if item.sort_order == 'bidding-desc' %} selected{% endif %}>入札が多い順</option></select></div>
                         <div class="col-md-2 form-check ms-2"><input name="isActive" type="checkbox" class="form-check-input"{% if item.is_active %} checked{% endif %}><label class="form-check-label">有効</label></div>
-                        <div class="col-12 d-flex flex-wrap gap-2 mt-3"><button class="btn btn-sm btn-outline-primary" type="submit">変更を保存</button><button class="btn btn-sm btn-success saved-search-run" type="button">今すぐ実行</button><button class="btn btn-sm btn-outline-danger saved-search-delete" type="button">削除</button></div>
+                        <div class="col-12 d-flex flex-wrap gap-2 mt-3"><button class="btn btn-sm btn-outline-primary" type="submit">変更を保存</button><button class="btn btn-sm btn-outline-primary saved-search-run" type="button">今すぐ実行</button><button class="btn btn-sm btn-outline-danger saved-search-delete" type="button">削除</button></div>
                     </form>
                 </details>
                 {% empty %}<p id="savedSearchEmpty" class="text-muted mb-0">保存条件はまだありません。</p>{% endfor %}
@@ -155,7 +150,7 @@
         <section id="search-items" class="card mb-4">
             <div class="card-header fw-bold">{% if selected_run %}「{{ selected_run.keyword }}」で取得した商品（最新50件）{% else %}取得商品{% endif %}</div>
             <div class="table-responsive">
-                <table class="table table-striped profile-table mb-0">
+                <table class="table table-hover profile-table mb-0">
                     <thead><tr><th>商品名</th><th>終了／現在価格</th><th>開始価格</th><th>入札</th><th>取得日時</th><th>URL</th></tr></thead>
                     <tbody>
                     {% for item in selected_items %}
@@ -165,6 +160,7 @@
                 </table>
             </div>
         </section>
+        </div>
     </main>
 {% endblock %}
 

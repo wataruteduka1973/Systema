@@ -125,7 +125,7 @@
         } else {
             actions.appendChild(actionButton('ウォッチ', 'btn-outline-success', button => watch(item, button)));
         }
-        if (signedIn()) actions.appendChild(actionButton('仕入れ予算', 'btn-outline-danger', button => openBudget(item, button)));
+        if (signedIn()) actions.appendChild(actionButton('仕入れ予算', 'btn-outline-primary', button => openBudget(item, button)));
         result.appendChild(actions);
         return result;
     }
@@ -272,7 +272,7 @@
         text.textContent = market
             ? `相場比は保存済みの落札相場（${new Date(market.searchedAt).toLocaleDateString('ja-JP')}取得・${market.count}件）の中央値${yen(market.median)}と比べています。`
             : '保存済みの落札相場がないため、相場比を出せません。';
-        const button = actionButton(market ? '落札相場を取得し直す' : '落札相場を取得して比較', 'btn-outline-danger', fetchClosedMarket);
+        const button = actionButton(market ? '落札相場を取得し直す' : '落札相場を取得して比較', 'btn-outline-primary', fetchClosedMarket);
         button.id = 'fetchClosedMarket';
         note.replaceChildren(text, button);
     }
@@ -281,11 +281,11 @@
         const keyword = state.keyword;
         const actions = [];
         if (state.mode === 'current') {
-            actions.push(actionButton('落札相場を見る', 'btn-outline-danger', () => searchIn('closed', keyword)));
+            actions.push(actionButton('落札相場を見る', 'btn-outline-primary', () => searchIn('closed', keyword)));
         } else {
-            actions.push(actionButton('出品中の商品を探す', 'btn-danger', () => searchIn('current', keyword)));
+            actions.push(actionButton('出品中の商品を探す', 'btn-primary', () => searchIn('current', keyword)));
             const link = document.createElement('a');
-            link.className = 'btn btn-sm btn-outline-danger';
+            link.className = 'btn btn-sm btn-outline-primary';
             link.href = `/taskle/Deep_Analysis?${new URLSearchParams({ source: 'new', keyword })}`;
             link.textContent = '相場分析で予想を見る';
             actions.push(link);
@@ -403,7 +403,7 @@
             const result = await json('/taskle/get_popular_words?top=10');
             el.popular.replaceChildren(...(result.words || []).map(word => {
                 const button = document.createElement('button');
-                button.type = 'button'; button.className = 'btn btn-outline-danger btn-sm'; button.textContent = word;
+                button.type = 'button'; button.className = 'btn btn-outline-primary btn-sm'; button.textContent = word;
                 button.addEventListener('click', () => {
                     const currentWords = el.keyword.value.trim().split(/\s+/).filter(Boolean);
                     if (!currentWords.includes(word)) currentWords.push(word);
