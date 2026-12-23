@@ -39,5 +39,5 @@ Profile creation uses the keyword as the condition name, immediately runs target
 - Signup and development-only initial-admin setup are rate limited by IP.
 - Web initial-admin setup is always disabled in production. Production administrators must be created with Django's `createsuperuser` command.
 - Authentication sessions expire when the browser closes and have an eight-hour maximum age by default.
-- Django 6.x responses enforce a CSP restricting scripts, styles, forms, frames, objects, and network connections to the application and Google Fonts. The policy still allows jsDelivr, jQuery and D3 hosts, although the UI libraries are now bundled and no page loads from them.
+- Django 6.x responses enforce a CSP restricting scripts, styles, forms, frames, objects, and network connections to the application and Google Fonts. UI libraries are bundled under `static/vendor/`, so no script CDN is allowed.
 - Apply `Main.0014_auththrottle` before serving authentication endpoints.

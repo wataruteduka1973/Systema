@@ -7,8 +7,7 @@
     <link href="{% static 'vendor/bootstrap-5.3.8/css/bootstrap.min.css' %}" rel="stylesheet">
     {% block extra_head %}{% endblock %}
     {# Loaded after page styles to keep the cascade order the inline header/footer styles had. #}
-    {# Poppins is still named by several page stylesheets; the header, footer and top page use the other two. #}
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Shippori+Mincho:wght@400;500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link href="{% static 'CSS/header.css' %}" rel="stylesheet">
     {% block footer_head %}{% endblock %}
     {# Calm shared palette; after page styles so it wins at equal specificity. #}
