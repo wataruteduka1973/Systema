@@ -1,5 +1,5 @@
 from types import SimpleNamespace
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 
@@ -42,9 +42,11 @@ def test_yahoo_provider_normalizes_closed_and_current_through_one_contract():
     assert closed[0].external_id == "a123456789"
     closed_query = parse_qs(urlsplit(requested_urls[0]).query)
     current_query = parse_qs(urlsplit(requested_urls[2]).query)
-    assert closed_query["p"] == ["カメラ & レンズ"]
+    # The keyword is the last path segment (closed) or the one before the category (current).
+    assert unquote(urlsplit(requested_urls[0]).path).endswith("/closedsearch/カメラ & レンズ")
     assert closed_query["va"] == ["カメラ & レンズ"]
-    assert current_query["p"] == ["カメラ & レンズ"]
+    assert unquote(urlsplit(requested_urls[2]).path).endswith("/search/カメラ & レンズ/0")
+    assert "p" not in current_query
 
 
 def test_yahoo_provider_fails_only_when_every_page_fetch_fails():
