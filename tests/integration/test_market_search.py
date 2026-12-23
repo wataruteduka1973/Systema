@@ -49,9 +49,12 @@ def test_saved_data_refresh_uses_the_same_criteria_parameters_as_search():
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("view_name", ["yahuoku", "yahuoku_now", "yahuoku_history"])
-def test_embedded_market_pages_hide_duplicate_navigation(client, view_name):
-    response = client.get(reverse(view_name), {"embedded": "1"})
+@pytest.mark.parametrize(
+    ("view_name", "mode"),
+    [("yahuoku", "closed"), ("yahuoku_now", "current"), ("yahuoku_history", "history")],
+)
+def test_old_search_page_links_open_the_matching_market_search_mode(client, view_name, mode):
+    response = client.get(reverse(view_name), follow=True)
 
-    assert response.status_code == 200
-    assert "navbarNav" not in response.content.decode()
+    assert response.redirect_chain == [(f"{reverse('market_search')}?mode={mode}", 302)]
+    assert response.context["active_mode"] == mode

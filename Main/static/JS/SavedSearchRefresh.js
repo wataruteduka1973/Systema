@@ -5,9 +5,8 @@
     const message = document.getElementById('refreshMessage');
     const intervals = [[1, '1時間ごと'], [6, '6時間ごと'], [24, '24時間ごと']];
 
-    const csrf = () => document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1] || '';
     const api = async (url, options = {}) => {
-        const response = await fetch(url, {...options, headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}});
+        const response = await fetch(url, {...options, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'})});
         let data = {};
         try { data = await response.json(); } catch (_) { /* handled by status */ }
         if (!response.ok) throw new Error(data.error || '保存検索を更新できませんでした');

@@ -1,7 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const base = '/taskle/api/v1/saved-searches';
     const message = document.getElementById('savedSearchMessage');
-    const csrf = () => document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1] || '';
     const notify = (text, danger = false) => {
         if (!message) return;
         message.textContent = text;
@@ -18,7 +17,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return data;
     };
     const request = async (url, method, body) => {
-        const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() }, body: body ? JSON.stringify(body) : undefined });
+        const response = await fetch(url, { method, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'}), body: body ? JSON.stringify(body) : undefined });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || '保存条件を処理できませんでした');
         return data;

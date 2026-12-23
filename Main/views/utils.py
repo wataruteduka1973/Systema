@@ -2,11 +2,9 @@ import logging
 import re
 from collections import Counter
 from datetime import datetime
-from urllib.parse import urlencode
 
 from django.http import JsonResponse
 
-from Main.domain.auction_time import format_remaining_time
 from Main.domain.listing_image import safe_image_url
 from Main.domain.market_listing import MarketListingObservation, market_facts
 from Main.domain.product_condition import enrich_market_items
@@ -41,7 +39,6 @@ from Main.services.search_observability import (
 from Main.services.search_persistence import (
     DjangoSearchRepository,
     persist_successful_search,
-    replace_items_for_existing_run,
 )
 from Main.services.time_series_analysis import (
     analyze_snapshot_history,
@@ -53,73 +50,12 @@ logger = logging.getLogger("search_logger")
 EXTERNAL_SERVICE_MESSAGE = "外部サービスからデータを取得できませんでした"
 
 
-def _build_search_url(base_url, parameters):
-    return f"{base_url}?{urlencode(parameters)}"
-
-
-def _normalize_url(raw_url):
-    if not raw_url:
-        return "#"
-    value = str(raw_url).strip()
-    if not value or value == "#":
-        return "#"
-    if value.startswith("http://") or value.startswith("https://"):
-        return value
-    if value.startswith("//"):
-        return "https:" + value
-    if value.startswith("/"):
-        return "https://auctions.yahoo.co.jp" + value
-    if value.startswith("jp/auction/") or value.startswith("auction/"):
-        return "https://auctions.yahoo.co.jp/" + value
-    return value
-
-
-def _safe_int(value):
-    return YahooAuctionParser._safe_int(value)
-
-
-def _find_item_list(node):
-    return YahooAuctionParser._find_item_list(node)
-
-
 def _extract_listing_items(html):
     return YahooAuctionParser.extract_listing_items(html)
 
 
-def _build_item_url(raw_url, auction_id=None, item=None):
-    return YahooAuctionParser.build_item_url(raw_url, auction_id, item)
-
-
 def _normalize_yahoo_item(item):
     return YahooAuctionParser.normalize_item(item)
-
-
-def _is_valid_listing(normalized):
-    """商品ID・価格・商品名を持つ実際の出品だけを許可する。"""
-    if not normalized:
-        return False
-    title = str(normalized.get("name") or "").strip()
-    price = normalized.get("price")
-    auction_id = str(normalized.get("auctionId") or "").strip()
-    if not auction_id:
-        url_match = re.search(
-            r"/(?:auction|item)/([a-z]?\d{8,})(?:[/?#]|$)",
-            str(normalized.get("url") or ""),
-            re.I,
-        )
-        auction_id = url_match.group(1) if url_match else ""
-    return (
-        YahooAuctionParser._is_valid_title_text(title)
-        and isinstance(price, (int, float))
-        and not isinstance(price, bool)
-        and price > 0
-        and re.fullmatch(r"[a-z]?\d{8,}", auction_id, re.I) is not None
-    )
-
-
-def _format_remaining_time(end_time):
-    """後方互換のため公開名を維持し、ドメイン層へ委譲する。"""
-    return format_remaining_time(end_time)
 
 
 def _request_with_retry(url, headers, max_retries=3, timeout=15):
@@ -127,34 +63,27 @@ def _request_with_retry(url, headers, max_retries=3, timeout=15):
     return get_with_retry(url, headers, max_retries=max_retries, timeout=timeout)
 
 
-def scrape_data(searchname):
-    """後方互換名を維持してYahoo Providerへ委譲する。"""
-    provider = YahooMarketplaceProvider(
+def _yahoo_provider():
+    return YahooMarketplaceProvider(
         fetch=_request_with_retry,
         extract=_extract_listing_items,
         normalize=_normalize_yahoo_item,
     )
-    return closed_items(provider, searchname)
+
+
+def scrape_data(searchname):
+    """後方互換名を維持してYahoo Providerへ委譲する。"""
+    return closed_items(_yahoo_provider(), searchname)
 
 
 def scrape_closed_history(searchname):
     """相場分析用に、落札データを公開期間全体から間引いて取得する。"""
-    provider = YahooMarketplaceProvider(
-        fetch=_request_with_retry,
-        extract=_extract_listing_items,
-        normalize=_normalize_yahoo_item,
-    )
-    return [item.as_closed_item() for item in provider.search_closed_history(searchname)]
+    return [item.as_closed_item() for item in _yahoo_provider().search_closed_history(searchname)]
 
 
 def scrape_current_listings(searchname):
     """後方互換名を維持してYahoo Providerへ委譲する。"""
-    provider = YahooMarketplaceProvider(
-        fetch=_request_with_retry,
-        extract=_extract_listing_items,
-        normalize=_normalize_yahoo_item,
-    )
-    return current_items(provider, searchname)
+    return current_items(_yahoo_provider(), searchname)
 
 
 class _YahooSearchProvider:
@@ -241,13 +170,6 @@ def update_search_run_observability(run, *, duration_ms, succeeded=True, failure
     run.failure_code = failure_code
     run.save(update_fields=("duration_ms", "succeeded", "failure_code"))
     return run
-
-
-def save_to_database(searchname, scraped_data_list, search_run=None):
-    """後方互換のため公開名を維持し、保存サービスへ委譲する。"""
-    if search_run is None:
-        raise ValueError("search_run is required")
-    replace_items_for_existing_run(searchname, scraped_data_list, search_run)
 
 
 def persist_search_results(

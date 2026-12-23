@@ -160,21 +160,3 @@ def persist_failed_search(
     if record_word:
         searchwordlog.objects.create(**owner.model_values, word=keyword)
     return run
-
-
-@transaction.atomic
-def replace_items_for_existing_run(
-    keyword: str,
-    items: Sequence[Mapping[str, Any]],
-    run: SearchRun,
-) -> None:
-    """旧呼出し用。既存runの商品行を原子的に置き換える。"""
-    observed_at = timezone.localtime(timezone.now()).strftime("%Y-%m-%d %H:%M:%S")
-    rows = _validated_rows(keyword, items, observed_at)
-    for row in rows:
-        row.search_run = run
-    run.items.all().delete()
-    scraping.objects.bulk_create(rows)
-    run.item_count = len(rows)
-    run.save(update_fields=("item_count",))
-    _prune_runs(RequestOwner(user=run.user, session_key=run.session_key), keyword, run.search_type)

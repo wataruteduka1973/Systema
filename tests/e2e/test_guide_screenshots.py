@@ -35,7 +35,7 @@ VIEWPORT = {"width": 1600, "height": 1100}
 SCALE = 1.6
 CLIP_HEIGHT = 769
 # The guide already names each page, so shots start below the hero to show the results.
-BELOW_HERO = ".hero-section + *"
+BELOW_HERO = ".mode-panel"
 NAMES = (
     "携帯ゲーム機 本体 ホワイト 中古 動作確認済み",
     "据え置きゲーム機 本体 ブラック 美品 箱付き",
@@ -164,21 +164,23 @@ def test_regenerate_guide_screenshots(db_for_e2e, live_server, monkeypatch):
             page.fill('input[name="password"]', "password")
             page.click('button[type="submit"]')
 
-            _search(page, f"{base}/taskle/yahuoku")  # also stores the closed data used below
-            page.locator("#dataTable tbody tr").nth(5).wait_for()
+            page.goto(f"{base}/taskle/market-search?mode=closed")
+            page.fill("#marketKeyword", KEYWORD)
+            page.click("#marketSearchButton")  # also stores the closed data used below
+            page.locator("#resultTable tbody tr").nth(5).wait_for()
             _shoot(page, "yahuoku_screen", BELOW_HERO)
 
-            _search(page, f"{base}/taskle/yahuoku_now")
-            page.locator("#dataTable tbody tr").nth(5).wait_for()
+            page.goto(f"{base}/taskle/market-search?mode=current")
+            page.fill("#marketKeyword", KEYWORD)
+            page.click("#marketSearchButton")
+            page.locator("#resultTable tbody tr").nth(5).wait_for()
             _shoot(page, "yahuoku_now_screen", BELOW_HERO)
 
-            page.goto(f"{base}/taskle/yahuoku_history")
-            page.locator(f'#searchWordDropdown option:has-text("{KEYWORD}")').wait_for(
-                state="attached"
-            )
-            page.select_option("#searchWordDropdown", label=KEYWORD)
-            page.click("#SearchDBButton")
-            page.locator("#dataTable tbody tr").nth(5).wait_for()
+            page.goto(f"{base}/taskle/market-search?mode=history")
+            page.locator(f'#historyKeyword option:has-text("{KEYWORD}")').wait_for(state="attached")
+            page.select_option("#historyKeyword", label=KEYWORD)
+            page.click("#historyLoadButton")
+            page.locator("#resultTable tbody tr").nth(5).wait_for()
             _shoot(page, "yahuoku_history_screen", BELOW_HERO)
 
             page.goto(f"{base}/taskle/Deep_Analysis")

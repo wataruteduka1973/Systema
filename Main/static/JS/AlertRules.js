@@ -49,9 +49,8 @@
         threshold.value = value;
         threshold.placeholder = value === '' ? '値を入力' : '';
     };
-    const csrf = () => document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1] || '';
     const api = async (url, options = {}) => {
-        const response = await fetch(url, {...options, headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()}});
+        const response = await fetch(url, {...options, headers: window.systemaCsrfHeaders({'Content-Type': 'application/json'})});
         if (response.status === 204) return {};
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'アラート条件を更新できませんでした');

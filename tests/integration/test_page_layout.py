@@ -21,9 +21,6 @@ AUTHENTICATED_PAGES = [
     "index",
     "introduction",
     "market_search",
-    "yahuoku",
-    "yahuoku_now",
-    "yahuoku_history",
     "Deep_Analysis",
     "Deep_Analysis_now",
     "developer_dashboard",
@@ -35,7 +32,6 @@ AUTHENTICATED_PAGES = [
     "password_change",
     "password_change_done",
 ]
-EMBEDDED_PAGES = ["yahuoku", "yahuoku_now", "yahuoku_history"]
 
 
 def _page_templates():
@@ -82,7 +78,7 @@ def test_page_scripts_use_in_page_feedback_instead_of_browser_dialogs():
     assert offenders == []
 
 
-def _assert_single_document(response, *, with_header=True):
+def _assert_single_document(response):
     html = response.content.decode("utf-8")
     for tag in ("<!DOCTYPE", "<html", "<head>", "<body", "</body>", "</html>"):
         assert html.count(tag) == 1, (response.request["PATH_INFO"], tag, html.count(tag))
@@ -90,7 +86,7 @@ def _assert_single_document(response, *, with_header=True):
     assert html.count("JS/Feedback.js") == 1
     assert html.count("JS/ClientErrors.js") == 1
     assert html.count("CSS/theme.css") == 1
-    assert ("navbar-custom" in html) is with_header
+    assert "navbar-custom" in html
     return html
 
 
@@ -129,15 +125,6 @@ def test_header_links_one_market_analysis_page(client):
 
     assert reverse("Yahuoku_prediction") not in html
     assert ">相場分析</a>" in html
-
-
-@pytest.mark.django_db
-@pytest.mark.parametrize("name", EMBEDDED_PAGES)
-def test_embedded_pages_omit_header_and_footer(client, name):
-    response = client.get(f"{reverse(name)}?embedded=1")
-
-    html = _assert_single_document(response, with_header=False)
-    assert "<footer" not in html
 
 
 @pytest.mark.django_db
