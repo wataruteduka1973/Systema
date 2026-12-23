@@ -1,6 +1,6 @@
 # 越境EC価格差リサーチ ロードマップ
 
-更新日: 2026-10-11。状態: **A0-Required完了（A0.7は対象PRのCI成功で確定）、CrossBorder機能未実装、X1はX0待ち**。
+更新日: 2026-12-23。状態: **A0-Required完了、CrossBorder機能未実装、X1はX0待ち**。
 
 ## 目的と採用方針
 
@@ -13,7 +13,7 @@ Systema内に独立した越境リサーチ領域を追加する。共通ログ�
 ## 現状と既存ロードマップとの関係
 
 - 基準コミット: `9411de2`。既存資料には在庫・購入上限・通知・販売実績・監視の実装記録がある。今回これらの稼働・CIを再検証していない。
-- 作業ツリーにはPhase 9の未追跡ファイルがある。ファイルの存在は統合済み・検証済みの証拠ではない。公開準備の実装差分と資料の整合確認をP0に残す。
+- Phase 9の公開準備の実装は2026-10-11に`main`へ統合済み（[Release readiness](../features/release-readiness.md)）。本番環境での証跡は未取得で、P0に残る。
 - 既存のM0〜M4は維持する。M3は「海外仕入れ→国内販売」、本計画のX系は「国内仕入れ→海外販売」。配送方向、販売市場、手数料、税負担の前提を混同しない。
 - X0はM0の取得調査を再利用し、X1はM1と市場識別・金額・観測の契約を共有する。M2のメルカリ対応やM3の輸入対応はX系の前提にしない。
 - Phase 9の公開準備とX0の調査は並行可能。外部取得が未確定でもYahoo単独版の公開準備を止めない。
@@ -29,7 +29,7 @@ Yahooで実証できる最小の境界を整備し、2〜3市場へ拡張でき�
 
 ### 現行実装の確認結果
 
-以下は作業ツリー`9411de2`と未コミットファイルを2026-09-12に静的確認した結果。「解決済み」は当該責務の分離がコードに存在する意味であり、今回のテスト成功を意味しない。ローカル検証済み/CI検証済み/本番検証済みは、実行リビジョンと証跡が揃う場合だけ別途記録する。
+以下は作業ツリー`9411de2`と未コミットファイルを2026-09-12に静的確認した結果で、その後の進捗は判定欄に反映している。「解決済み」は当該責務の分離がコードに存在する意味であり、今回のテスト成功を意味しない。ローカル検証済み/CI検証済み/本番検証済みは、実行リビジョンと証跡が揃う場合だけ別途記録する。
 
 | 問題 | 判定と根拠 | 優先度 |
 |---|---|---|
@@ -41,12 +41,12 @@ Yahooで実証できる最小の境界を整備し、2〜3市場へ拡張でき�
 | legacy保存 | **書込境界は解決済み**。旧schemaは維持し、成功run・商品行・検索語をatomic/bulk保存。途中失敗は成功行を残さず別の失敗runを記録。改名/廃止は後続 | Required: 原子保存。改名/廃止は後続 |
 | 判断履歴 | **部分解決**。`PurchaseDecision.snapshot`にversion=1、assumptions/evidence/result/savedAtあり。SellerListingSnapshotにもcalculation_inputsあり。一方WatchItemのbuy_score/status/reason/medianは最新値で、WatchPriceSnapshotに判定版なし | Required: 版・履歴の契約。全watch履歴化はRecommended |
 | legacy/v1 API | **部分解決**。`Main/urls.py`に両方が存在。既存の在庫等はservicesを呼ぶが検索はutilsを経由 | Required: 移行経路の互換。全API統一はRecommended |
-| repository hygiene | **未解決**。trackedに__pycache__ 91件、staticfiles 555件、document/build 90件、tests/report.htmlとassets 1件ずつ。ignore指定だけでは追跡が外れない。root models.pyはmanaged=Falseの生成モデル | Cleanup: 利用確認後のみ |
+| repository hygiene | **ほぼ解決済み**。`__pycache__`、`staticfiles`、`document/build`は追跡対象から外れ、root `models.py`は2026-12-23に削除した。残る生成物は`tests/report.html`と`tests/assets/style.css` | Cleanup: 利用確認後のみ |
 | 依存/品質 | **部分解決**。runtime requirementsにpytest/Sphinx/autopep8等が混在。mypyはdomain/services/infrastructure、coverageはMain（migration/apps/admin除外）で最低35%。CIに型/lint、PostgreSQL 18、SQLite E2E、Sphinxあり | 重要境界の検証Required。依存分離・対象拡大Recommended |
 
 既に解決済みの部分は、純粋な利益/買い時判定の分離、Yahooパーサー分離、在庫変換のtransaction、出品更新の通信外transaction境界。再実装せず利用する。
 
-資料との不一致もある。architecture冒頭はSQLite限定、DB設計冒頭はmigration head 0009と古い。実ファイルは0022まで存在しSearchRunにcriteria/trigger/duration/failure_codeがある。DB適用済みとは断定しない。未追跡のjob_lockやrelease-readinessにはP0改善があるが、現行run_alertsとHTTP実装への統合は確認できないため、P0完了扱いにしない。
+2026-09-12時点で指摘した資料の不一致（architecture、DB設計のmigration head）と、job_lock・release-readinessの未統合は解消した。P0は本番証跡がないため完了扱いにしない。
 
 ### 開始条件と小さな作業単位
 
@@ -61,9 +61,9 @@ A0はP0の作業ツリー/契約ベースライン確認後に着手可能。本
 | A0.4 Required: Job/CLI共通化 | **実装済み・SQLiteローカル検証済み**。`run_alerts`を共通UseCaseへ接続し、owner・条件・provider・repository・trigger・saved searchを明示渡し | RequestFactory/View importを除去。成功currentだけ通知・ルール評価し、途中失敗は共通分類で保存・失敗通知。P0のlock/timeout統合は別差分 |
 | A0.5 Required: Core概念ADR | **設計契約策定済み**。[ADR 0003](../decisions/0003-market-identity-and-observation-contract.md)に識別・価格種別・所有者・保持・移行を固定。物理モデルは未実装 | Productの照合未確定、Listing識別子、Observationの意味/所有者/削除方針が合意。未知の外部条件は未対応として表現。新DB全実装は不要 |
 | A0.6 Required: Money/評価ADR | **設計契約策定済み**。[ADR 0004](../decisions/0004-money-fx-and-evaluation-contract.md)にJPY互換・精度・FX・丸め・評価版を固定。値オブジェクトは未実装 | 整数JPYの旧契約維持、元通貨非破壊、欠損と0、計算版とschema版の区別を例で確認。値オブジェクト実装はX2前まで |
-| A0.7 Required: 互換・移行ゲート | **ローカル検証完了・CIは対象PRで確認（2026-10-11）**。再送/同時実行契約、検索・ウォッチのブラウザ動線、full、CIの証跡を[検証記録](a0-verification.md)に記録。同時保存で成功runが消える保持処理の競合を修正 | 下記X1ゲートを満たし対象revisionのCI成功を確認。失敗時は最後の通過単位まで戻す。既存API削除やDB逆migrationはしない |
+| A0.7 Required: 互換・移行ゲート | **完了（2026-10-11、`main`へ統合済み）**。再送/同時実行契約、検索・ウォッチのブラウザ動線、full、CIの証跡を[検証記録](a0-verification.md)に記録。同時保存で成功runが消える保持処理の競合を修正 | 下記X1ゲートを満たし対象revisionのCI成功を確認。失敗時は最後の通過単位まで戻す。既存API削除やDB逆migrationはしない |
 | A0.8 Recommended: 残りの整理 | 必須経路確立後。予測/保存履歴等の残るutils経路を1本ずつ移行。requirementsをruntime/devへ分離。新境界のmypy・意味のあるテストを拡張 | 各変更で対応API/画面、runtimeのみの起動、devでの検査を確認。依存バージョン変更は別作業。MVPを一律に止めない |
-| A0.9 Cleanup: 生成物 | A0.0後に独立可能。参照/生成/配信経路を確認して追跡除外を計画 | Main/static原本とcollectstaticを確認。root models.pyの参照は限定検索では見つからないが削除確定ではない。必要ファイルを再生成/復元できること |
+| A0.9 Cleanup: 生成物 | A0.0後に独立可能。参照/生成/配信経路を確認して追跡除外を計画 | **残りは`tests/report.html`と`tests/assets/`だけ**。必要ファイルを再生成/復元できること |
 
 新ファイル名は計画上の配置案。既存`Main` app label（TaskleConfig.name=Main）とmigration/importを維持する。Repositoryは検索保存という具体的な窓口1つから始め、全モデル向け汎用CRUD基盤や複数実装のないFactory階層を作らない。サービスが自分の契約を定義しProviderが実装する。取得元の選択は構成箇所に集める。auth_securityなどHTTP固有の境界処理まで全て純粋化する必要はない。
 
@@ -113,16 +113,16 @@ A0はP0の作業ツリー/契約ベースライン確認後に着手可能。本
 
 全旧APIのv1統一、予測/履歴の残りの抽出、全件Product照合、JPY列の全面移行、全watchの評価履歴化、JS共通化、requirements分割、生成物削除は並行/後続でよい。移行対象経路に影響しない整理をゲートに含めない。JSはMain/static/JSにMarketComparison等の共有が既にあり、実際の重複・回帰コストを計測して限定する。
 
-**現在の判定: A0-Requiredは完了（A0.7は対象PRのCI成功で確定）。X1はX0待ち。** A0.0〜A0.4は実装済み、A0.5/6は設計契約策定済み、A0.7はSQLite/PostgreSQLの契約・ブラウザ・full検証を記録した。X1開始条件のうち残るのはX0の手入力版の範囲・用途の確定。
+**現在の判定: A0-Requiredは完了。X1はX0待ち。** A0.0〜A0.4は実装済み、A0.5/6は設計契約策定済み、A0.7はSQLite/PostgreSQLの契約・ブラウザ・full検証を記録した。X1開始条件のうち残るのはX0の手入力版の範囲・用途の確定。
 
 ## 実施順序と段階別ゲート
 
 | 段階 | 利用者に届けるもの・作業範囲 | 開始条件 | 完了条件 | 現在 |
 |---|---|---|---|---|
-| P0 既存版の公開準備 | Phase 9の未統合差分と資料を照合し、既存フローを安定させる | 現行差分・既存検証記録の確認 | ローカル適合性と本番証跡を別々に記録。公開にはHTTPS、DB、所有者分離、復元、静的配信、利用制限、必要なジョブ運用の確認が必要 | 差分あり・本計画では未検証 |
-| A0 Core安定化 | Web/CLI共通UseCase、Yahoo Provider、保存境界、Core/金額/移行契約 | P0のベースライン確認後。P0の本番完了は待たない | A0-RequiredとX1開始ゲートを通過。Recommended/Cleanupは後続可 | A0.0〜A0.4実装済み、A0.5/6設計契約策定済み、A0.7ローカル検証完了（CIは対象PRで確認） |
+| P0 既存版の公開準備 | Phase 9の未統合差分と資料を照合し、既存フローを安定させる | 現行差分・既存検証記録の確認 | ローカル適合性と本番証跡を別々に記録。公開にはHTTPS、DB、所有者分離、復元、静的配信、利用制限、必要なジョブ運用の確認が必要 | ローカルの前提は`main`へ統合済み。本番証跡は未取得 |
+| A0 Core安定化 | Web/CLI共通UseCase、Yahoo Provider、保存境界、Core/金額/移行契約 | P0のベースライン確認後。P0の本番完了は待たない | A0-RequiredとX1開始ゲートを通過。Recommended/Cleanupは後続可 | A0.0〜A0.4実装済み、A0.5/6設計契約策定済み、A0.7完了 |
 | X0 取得と対象の選定 | 国内/海外の取得経路、用途、カテゴリ、配送先、必要データと原価を調査 | 今すぐ開始可能 | 証拠URL・確認日・条件を記録し、API利用/手入力で限定検証/保留のいずれかを決める。成約根拠の有無を明示 | 台帳下書き作成（2026-10-11、[x0-acquisition-ledger.md](x0-acquisition-ledger.md)）。配送先は米国、当面は本人用。カテゴリ・手入力範囲は判断待ち |
-| X1 境界・金額・根拠の設計 | A0の契約に沿うCrossBorder API/DB追加設計、所有者、商品照合、計算例、試験用データ | A0-Required完了かつX0で少なくとも手入力の入力範囲と利用条件が確定 | 既存互換、通貨精度、欠損、保存期限、移行/戻し方、在庫連携窓口を定義。代表例を手計算と照合 | A0待ち |
+| X1 境界・金額・根拠の設計 | A0の契約に沿うCrossBorder API/DB追加設計、所有者、商品照合、計算例、試験用データ | A0-Required完了かつX0で少なくとも手入力の入力範囲と利用条件が確定 | 既存互換、通貨精度、欠損、保存期限、移行/戻し方、在庫連携窓口を定義。代表例を手計算と照合 | X0待ち |
 | X2 手入力MVP | 候補URL・価格・根拠・為替・費用の入力、比較、利益/購入上限、保存 | X1完了 | ログイン所有の候補を作成・比較・修正できる。前提不足は判定不可。単体・所有者/DB・画面検証を通過 | 未着手 |
 | X3 1市場ずつの取得接続 | 許可されたデータを手動更新し、出典と鮮度を表示 | X2完了かつ当該市場のX0自動取得ゲート通過 | fixture検証と最小ライブ確認を別記。部分失敗・重複・削除/期限・利用上限を確認。失敗で成功結果を消さない | 未着手 |
 | X4 在庫と販売結果への接続 | 採用候補を在庫へ移し、後日の実費・確定売価と比較 | X2完了、既存在庫契約確認。X3は必須でない | 再入力を減らし、二重登録・他人の候補移管を防止。判断時の前提を固定し、外貨販売実績の扱いを追加設計・検証 | 未着手 |
