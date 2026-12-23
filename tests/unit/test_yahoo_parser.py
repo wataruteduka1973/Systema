@@ -130,10 +130,10 @@ def test_yahoo_parser_normalizes_compound_remaining_time_units():
 
 
 def test_format_remaining_time_returns_japanese_duration_unchanged():
-    from Main.views.utils import _format_remaining_time
+    from Main.domain.auction_time import format_remaining_time
 
-    assert _format_remaining_time("3日5時間20分") == "3日5時間20分"
-    assert _format_remaining_time("0分") == "0分"
+    assert format_remaining_time("3日5時間20分") == "3日5時間20分"
+    assert format_remaining_time("0分") == "0分"
 
 
 def test_yahoo_parser_handles_paypay_flea_market_urls():

@@ -100,7 +100,6 @@ from .utils import (
     persist_search_results,
     prediction_market_logic,
     record_search_run,
-    save_to_database,
     scrape_current_listings,
     scrape_data,
     update_market_data_logic,
@@ -153,35 +152,17 @@ def _external_search_guard(request, search_type="closed"):
         return None, response
 
 
-def handle_search_response(
-    request,
-    data_fetch_func,
-    save_func=None,
-    include_condition_analysis=False,
-    search_type="closed",
-    criteria=None,
-):
+def handle_search_response(request, data_fetch_func, search_type="closed"):
     """
     共通の検索処理を行うヘルパー関数。
     """
-    logger.info("Logger initialized")
-    if request.method != "GET" and criteria is None:
+    if request.method != "GET":
         logger.warning("Invalid request method received")
         return JsonResponse({"error": "Invalid request method"}, status=400)
 
-    if criteria is None:
-        criteria, guard_response = _external_search_guard(request, search_type)
-        if guard_response is not None:
-            return guard_response
-    else:
-        try:
-            enforce_search_rate_limit(request)
-        except SearchRateLimitError as error:
-            response = JsonResponse(
-                {"error": str(error), "code": "rate_limit_exceeded"}, status=429
-            )
-            response["Retry-After"] = str(error.retry_after)
-            return response
+    criteria, guard_response = _external_search_guard(request, search_type)
+    if guard_response is not None:
+        return guard_response
     searchname = criteria.keyword
     logger.info("External search started keyword_length=%s", len(searchname))
     timer = SearchTimer.start()
@@ -190,42 +171,30 @@ def handle_search_response(
     try:
         scraped_data_list = criteria.apply(data_fetch_func(searchname))
         logger.info("Scraped items count=%s", len(scraped_data_list))
-        if save_func:
-            search_run = persist_search_results(
-                request,
-                searchname,
-                search_type,
-                scraped_data_list,
-                criteria_snapshot=criteria.snapshot(),
-                duration_ms=timer.elapsed_ms(),
-            )
-            logger.info("Search data saved to database")
-        else:
-            search_run = record_search_run(
-                request,
-                searchname,
-                search_type,
-                len(scraped_data_list),
-                criteria_snapshot=criteria.snapshot(),
-                duration_ms=timer.elapsed_ms(),
-            )
-        response_data = {"data": scraped_data_list}
-        if include_condition_analysis:
-            enriched_items = enrich_market_items(scraped_data_list)
-            market_statistics = analyze_market_prices(enriched_items)
-            enriched_items = enrich_items_with_market_comparison(
-                enriched_items, market_statistics["median"]
-            )
-            response_data = {
-                "data": enriched_items,
-                "conditionSummary": summarize_condition_market(enriched_items),
-                "marketStatistics": market_statistics,
-            }
-            if search_type == SearchRun.CURRENT:
-                # Current prices are judged against the owner's saved closed market, not each other.
-                closed_market = saved_closed_market(get_request_owner(request), searchname)
-                response_data["closedMarket"] = closed_market
-                response_data["data"] = compare_with_closed_market(enriched_items, closed_market)
+        search_run = persist_search_results(
+            request,
+            searchname,
+            search_type,
+            scraped_data_list,
+            criteria_snapshot=criteria.snapshot(),
+            duration_ms=timer.elapsed_ms(),
+        )
+        logger.info("Search data saved to database")
+        enriched_items = enrich_market_items(scraped_data_list)
+        market_statistics = analyze_market_prices(enriched_items)
+        enriched_items = enrich_items_with_market_comparison(
+            enriched_items, market_statistics["median"]
+        )
+        response_data = {
+            "data": enriched_items,
+            "conditionSummary": summarize_condition_market(enriched_items),
+            "marketStatistics": market_statistics,
+        }
+        if search_type == SearchRun.CURRENT:
+            # Current prices are judged against the owner's saved closed market, not each other.
+            closed_market = saved_closed_market(get_request_owner(request), searchname)
+            response_data["closedMarket"] = closed_market
+            response_data["data"] = compare_with_closed_market(enriched_items, closed_market)
         update_search_run_observability(search_run, duration_ms=timer.elapsed_ms())
         return JsonResponse(response_data)
     except ExternalServiceError as error:
@@ -282,22 +251,14 @@ def perform_search(request):
     """
     相場のデータを取得して処理する。
     """
-    return handle_search_response(
-        request, scrape_data, save_to_database, include_condition_analysis=True
-    )
+    return handle_search_response(request, scrape_data)
 
 
 def RealtimeSearch(request):
     """
     現在出品されている商品のデータを取得して処理する。
     """
-    return handle_search_response(
-        request,
-        scrape_current_listings,
-        save_to_database,
-        include_condition_analysis=True,
-        search_type="current",
-    )
+    return handle_search_response(request, scrape_current_listings, search_type="current")
 
 
 def get_search_words(request):

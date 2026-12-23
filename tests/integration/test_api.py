@@ -68,7 +68,6 @@ class TestAPIUtils:
                 },
             ],
         )
-        monkeypatch.setattr(api, "save_to_database", lambda keyword, items, run=None: None)
 
         response = api.perform_search(self.factory.get("/taskle/perform_search?keyword=test"))
 
@@ -458,7 +457,6 @@ class TestAPIUtils:
                 for index, price in enumerate((9000, 10000, 11000, 12000, 13000))
             ],
         )
-        monkeypatch.setattr(utils, "save_to_database", lambda keyword, items, run=None: None)
         monkeypatch.setattr(
             utils,
             "scrape_current_listings",
@@ -491,7 +489,6 @@ class TestAPIUtils:
             "scrape_data",
             lambda keyword: [{"name": "落札商品", "price": 10000}],
         )
-        monkeypatch.setattr(utils, "save_to_database", lambda keyword, items, run=None: None)
         monkeypatch.setattr(
             utils,
             "scrape_current_listings",

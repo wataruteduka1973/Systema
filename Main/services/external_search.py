@@ -40,6 +40,11 @@ def enforce_search_rate_limit(request: HttpRequest) -> None:
     identity = _request_identity(request)
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
     key = f"external-search-rate:{digest}"
+    enforce_rate_limit(key, limit, window)
+
+
+def enforce_rate_limit(key: str, limit: int, window: int) -> None:
+    """Count one request for `key`; raise SearchRateLimitError past `limit` in `window` seconds."""
     if cache.add(key, 1, timeout=window):
         return
     try:

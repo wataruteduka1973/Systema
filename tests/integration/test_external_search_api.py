@@ -57,7 +57,6 @@ def test_search_returns_safe_503_and_records_failure(monkeypatch):
 def test_search_rate_limit_uses_429_and_retry_after(monkeypatch):
     cache.clear()
     monkeypatch.setattr(api, "scrape_data", lambda keyword: [])
-    monkeypatch.setattr(api, "save_to_database", lambda keyword, items, run=None: None)
     factory = RequestFactory()
     with override_settings(
         EXTERNAL_SEARCH_RATE_LIMIT=1,
@@ -80,7 +79,6 @@ def test_search_applies_and_records_normalized_criteria(monkeypatch):
             {"name": "新品 カメラ", "price": 3000},
         ],
     )
-    monkeypatch.setattr(api, "save_to_database", lambda keyword, items, run=None: None)
     request = RequestFactory().get(
         "/taskle/perform_search",
         {"keyword": " カメラ ", "condition": "used", "minimumPrice": "1000"},
@@ -109,7 +107,6 @@ def test_saved_data_refresh_reuses_and_records_common_criteria(monkeypatch):
             {"name": "中古 カメラ B", "price": 3000},
         ],
     )
-    monkeypatch.setattr(utils, "save_to_database", lambda keyword, items, run=None: None)
     request = RequestFactory().post(
         "/taskle/update_market_data?keyword=カメラ&minimumPrice=2000&condition=used"
     )
@@ -142,7 +139,6 @@ def test_target_analysis_records_original_target_criteria_for_both_runs(monkeypa
             }
         ],
     )
-    monkeypatch.setattr(utils, "save_to_database", lambda keyword, items, run=None: None)
     request = RequestFactory().get(
         "/taskle/complex_market_data",
         {"keyword": "カメラ", "condition": "used", "endingWithinMinutes": "60"},
@@ -171,7 +167,6 @@ def test_target_analysis_records_current_failure_without_overwriting_closed_run(
         "scrape_current_listings",
         lambda keyword: (_ for _ in ()).throw(ExternalServiceError("private detail")),
     )
-    monkeypatch.setattr(utils, "save_to_database", lambda keyword, items, run=None: None)
 
     response = api.complex_market_data(
         RequestFactory().get("/taskle/complex_market_data", {"keyword": "カメラ"})

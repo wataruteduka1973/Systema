@@ -47,7 +47,6 @@
         return `<ul class="small text-muted mb-3">${rows}</ul>`;
     };
 
-    const csrf = () => document.cookie.split('; ').find(row => row.startsWith('csrftoken='))?.split('=')[1] || '';
     const escapeHtml = value => String(value).replace(/[&<>'"]/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[character]));
 
     const showMessage = (text, danger = false) => {
@@ -57,7 +56,7 @@
     const request = async (url, options = {}) => {
         const response = await fetch(url, {
             ...options,
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf(), ...(options.headers || {}) },
+            headers: window.systemaCsrfHeaders({ 'Content-Type': 'application/json', ...(options.headers || {}) }),
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || '通知を更新できませんでした');

@@ -7,7 +7,6 @@ from decimal import Decimal
 from typing import Any
 
 from django.conf import settings
-from django.core.cache import cache
 from django.db import IntegrityError, transaction
 from django.db.models import OuterRef, QuerySet, Subquery
 from django.utils import timezone
@@ -25,6 +24,7 @@ from Main.models.sellerlisting import SaleRecord, SellerListing, SellerListingSn
 from Main.scraping.seller_listing import ListingObservation, ListingParseError, fetch_listing
 from Main.services.alert_rules import evaluate_seller_alert_rules
 from Main.services.exceptions import ExternalServiceError, SearchRateLimitError
+from Main.services.external_search import enforce_rate_limit
 
 MONEY_FIELDS = {
     "acquisitionCost": "acquisition_cost",
@@ -353,15 +353,7 @@ def enforce_refresh_limit(user: Any) -> None:
     limit = getattr(settings, "SELLER_REFRESH_RATE_LIMIT", 10)
     window = getattr(settings, "SELLER_REFRESH_RATE_WINDOW_SECONDS", 60)
     key = f"seller-refresh:{user.pk}"
-    if cache.add(key, 1, timeout=window):
-        return
-    try:
-        count = cache.incr(key)
-    except ValueError:
-        cache.set(key, 1, timeout=window)
-        return
-    if count > limit:
-        raise SearchRateLimitError(window)
+    enforce_rate_limit(key, limit, window)
 
 
 def profit_inputs(item: SellerListing) -> dict[str, Any]:
